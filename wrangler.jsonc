@@ -1,0 +1,11 @@
+// How Cloudflare publishes this app: only the finished files, no server code, no database, no counting.
+// In Cloudflare: build command `npm run check`, deploy command `npx wrangler deploy`. The Node version is in .node-version.
+{
+  // The first part of the address: <name>.<your-subdomain>.workers.dev. Must be the same as "slug" in app.config.json.
+  // Never change it once you use the app: saved data belongs to the address.
+  "name": "just-words",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./dist" }
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Just Words: the edge of a shield on the left, and a line of text on the right that bends away from it. Then run: npm run icons -->
+  <rect width="512" height="512" rx="104" fill="#2F6B6B"/>
+  <path d="M206 128 C 128 184, 128 328, 206 384" stroke="#E3EEEC" stroke-width="32" fill="none" stroke-linecap="round"/>
+  <g stroke="#E3EEEC" stroke-width="26" fill="none" stroke-linecap="round" opacity=".85">
+    <path d="M262 200 Q 318 196 372 164"/>
+    <path d="M268 256 L 390 256"/>
+    <path d="M262 312 Q 318 316 372 348"/>
+  </g>
+</svg>

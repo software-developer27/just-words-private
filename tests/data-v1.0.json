@@ -1,0 +1,162 @@
+{
+ "schemaVersion": 1,
+ "createdAt": "2026-12-20T18:00:00.000+01:00",
+ "settings": {
+  "theme": "system",
+  "textSize": "normal",
+  "sound": true,
+  "readAloud": false,
+  "noteButton": false,
+  "firstName": "Ana",
+  "nameAsked": false,
+  "age": null,
+  "ageSetOn": null,
+  "birthMonth": null,
+  "evening": "19:30",
+  "csvCovered": false,
+  "firstStep": 6,
+  "readAloudBy": {},
+  "lastRead": null
+ },
+ "entries": [
+  {
+   "id": "mxw3os80-2-9j6v",
+   "exerciseId": "find-the-sentence",
+   "title": "Find the sentence it left behind",
+   "startedAt": "2026-12-20T18:03:00.000+01:00",
+   "at": "2026-12-20T18:09:00.000+01:00",
+   "finished": true,
+   "before": {
+    "hurt": 5
+   },
+   "after": {
+    "hurt": 3
+   },
+   "answers": [
+    {
+     "step": "sentence",
+     "ask": "Put it into one or two short sentences, the way they sound inside you.",
+     "value": "People will laugh at me."
+    },
+    {
+     "step": "from",
+     "ask": "It comes from …",
+     "value": "my first year at school",
+     "in": "Where does this sentence come from?"
+    }
+   ],
+   "note": "",
+   "tags": [],
+   "version": "0.0",
+   "updatedAt": "2026-12-20T18:09:00.000+01:00",
+   "about": {
+    "insult": "mxw3ehuo-1-9ph6"
+   },
+   "for": {
+    "insult": "mxw3ehuo-1-9ph6",
+    "kind": "way",
+    "step": 0
+   }
+  }
+ ],
+ "days": [
+  {
+   "date": "2026-12-20",
+   "values": {
+    "daily-words": 4
+   },
+   "answers": [
+    {
+     "step": "how-long",
+     "ask": "If something someone said or hinted hurt you today, how long did it stay with you?",
+     "value": "A few minutes"
+    }
+   ],
+   "done": false,
+   "later": false,
+   "updatedAt": "2026-12-20T20:00:30.000+01:00"
+  }
+ ],
+ "lookBacks": [],
+ "signs": null,
+ "exerciseNotes": {},
+ "open": null,
+ "deleted": [],
+ "seenVersion": "1.0",
+ "lastBackupAt": null,
+ "insults": [
+  {
+   "id": "mxw3ehuo-1-9ph6",
+   "name": "Neighbour, 2024",
+   "weight": 3,
+   "weightAt": "2026-12-20T18:01:00.000+01:00",
+   "word": "cepec",
+   "state": "next",
+   "way": "truer",
+   "step": 1,
+   "restFrom": null,
+   "checkDue": null,
+   "checkHidden": null,
+   "firstWayDone": null,
+   "sentence": "People will laugh at me.",
+   "truer": "",
+   "checks": [],
+   "createdAt": "2026-12-20T18:01:00.000+01:00",
+   "updatedAt": "2026-12-20T18:09:00.000+01:00",
+   "changed": {
+    "name": "2026-12-20T18:01:00.000+01:00",
+    "weight": "2026-12-20T18:01:00.000+01:00",
+    "weightAt": "2026-12-20T18:01:00.000+01:00",
+    "word": "2026-12-20T18:01:00.000+01:00",
+    "state": "2026-12-20T18:02:00.000+01:00",
+    "way": "2026-12-20T18:02:00.000+01:00",
+    "step": "2026-12-20T18:09:00.000+01:00",
+    "checkDue": "2026-12-20T18:02:00.000+01:00",
+    "checkHidden": "2026-12-20T18:02:00.000+01:00",
+    "sentence": "2026-12-20T18:09:00.000+01:00"
+   }
+  }
+ ],
+ "kept": [
+  {
+   "key": "2026-12-20T18:10:00.000+01:00|new-sentence",
+   "label": "Your truer sentence",
+   "lines": [
+    "I was seven, and new."
+   ],
+   "exerciseId": "truer-sentence",
+   "title": "A truer sentence about me",
+   "id": "mxw3q2io-3-i4t7",
+   "at": "2026-12-20T18:10:00.000+01:00",
+   "updatedAt": "2026-12-20T18:10:00.000+01:00",
+   "removed": false
+  }
+ ],
+ "covered": [
+  {
+   "key": "cepec",
+   "word": "cepec",
+   "at": "2026-12-20T18:01:00.000+01:00",
+   "updatedAt": "2026-12-20T18:01:00.000+01:00",
+   "off": false
+  },
+  {
+   "key": "loser",
+   "word": "loser",
+   "at": "2026-12-20T20:01:00.000+01:00",
+   "updatedAt": "2026-12-20T20:01:00.000+01:00",
+   "off": false
+  }
+ ],
+ "ladder": [
+  {
+   "id": "mxw7oteo-4-kubp",
+   "word": "loser",
+   "weight": 4,
+   "at": "2026-12-20T20:01:00.000+01:00",
+   "updatedAt": "2026-12-20T20:01:00.000+01:00"
+  }
+ ],
+ "wordForms": {},
+ "tonight": null
+}

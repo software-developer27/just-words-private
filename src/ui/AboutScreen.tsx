@@ -1,0 +1,100 @@
+// "What is this about?": the first screen of an exercise that works on one insult, one remark or one word.
+import { useId, useState } from 'react';
+import { T, fill } from '../content/texts';
+import type { AboutKind, Exercise } from '../content/types';
+import type { About, Store } from '../data/schema';
+import { lightestFirst } from '../engine/insults';
+import { Bar } from './Covered';
+import { InsultForm } from './InsultForm';
+import { arrowKeys } from './kit';
+
+/** The last three "few words from today", newest first. */
+const lastNames = (s: Store) => [...new Set([...s.entries].reverse().map((e) => e.about?.name).filter((x): x is string => !!x))].slice(0, 3);
+
+export function AboutScreen({ ex, kind, store, about, set }: { ex: Exercise; kind: AboutKind; store: Store; about: About | undefined; set: (a: About | undefined) => void }) {
+  const id = useId();
+  const [side, setSide] = useState<'old' | 'today' | null>(kind === 'old-or-today' ? (about?.insult ? 'old' : about?.name !== undefined ? 'today' : null) : null);
+  const [adding, setAdding] = useState(false);
+  const [peek, setPeek] = useState<string | null>(null);
+  const [typing, setTyping] = useState(kind === 'sentence' && !!about?.sentence && !about.insult);
+  const show = kind === 'old-or-today' ? side : kind === 'old' ? 'old' : kind === 'today' ? 'today' : null;
+  const insults = lightestFirst(store.insults);
+
+  const oldList = (
+    <div className="stack">
+      <div className="stack" role="radiogroup" aria-label={T.about.old} onKeyDown={arrowKeys}>
+        {insults.map((i, n) => (
+          <button key={i.id} type="button" role="radio" aria-checked={about?.insult === i.id} tabIndex={about?.insult === i.id || (!about?.insult && n === 0) ? 0 : -1}
+            className={`choice${i.state === 'later' ? ' muted' : ''}`} onClick={() => set({ insult: i.id })} data-testid={`about-insult-${n}`} translate="no">
+            <span>{i.name}</span>
+            <span className="block muted font-normal">{i.state === 'later' ? T.about.later : i.weight === null ? '' : fill(T.steps.hurts, { n: i.weight })}</span>
+          </button>
+        ))}
+      </div>
+      {ex.aboutNoName ? <button type="button" className="choice" aria-pressed={!!about?.unnamed} onClick={() => set({ unnamed: true })} data-testid="about-unnamed">{T.about.noName}</button> : null}
+      {adding ? <InsultForm onSaved={(made) => { set({ insult: made }); setAdding(false); }} onCancel={() => setAdding(false)} />
+        : <button type="button" className="btn btn-line self-start" onClick={() => setAdding(true)} data-testid="about-add">{T.about.addOld}</button>}
+    </div>
+  );
+
+  const today = (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={`${id}-t`} className="font-semibold">{T.about.todayField}</label>
+      {ex.aboutHint ? <p className="muted">{ex.aboutHint}</p> : null}
+      <input id={`${id}-t`} className="field" value={about?.name ?? ''} placeholder={T.about.todayExample} onChange={(e) => set({ name: e.target.value })} data-testid="about-today" translate="no" />
+      {lastNames(store).length ? <div className="row pt-1">{lastNames(store).map((n) => <button key={n} type="button" className="chip" aria-pressed={about?.name === n} onClick={() => set({ name: n })} translate="no">{n}</button>)}</div> : null}
+    </div>
+  );
+
+  return (
+    <>
+      <h2 className="ask">{T.about.heading}</h2>
+      {kind === 'old-or-today' ? (
+        <div className="row" role="radiogroup" aria-label={T.about.heading} onKeyDown={arrowKeys}>
+          <button type="button" role="radio" aria-checked={side === 'today'} tabIndex={side !== 'old' ? 0 : -1} className="choice !w-auto flex-auto" onClick={() => { setSide('today'); set({ name: '' }); }} data-testid="about-side-today">{T.about.today}</button>
+          <button type="button" role="radio" aria-checked={side === 'old'} tabIndex={side === 'old' ? 0 : -1} className="choice !w-auto flex-auto" onClick={() => { setSide('old'); set(undefined); }} data-testid="about-side-old">{T.about.old}</button>
+        </div>
+      ) : null}
+      {show === 'old' ? oldList : null}
+      {show === 'today' ? today : null}
+      {kind === 'word' ? (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-w`} className="font-semibold">{T.about.word}</label>
+          <p className="muted">{ex.aboutHint ?? T.about.wordHint}</p>
+          <input id={`${id}-w`} className="field" value={about?.word ?? ''} onChange={(e) => set({ ...(about?.insult ? { insult: about.insult } : {}), word: e.target.value })}
+            autoCapitalize="off" autoCorrect="off" spellCheck={false} translate="no" data-testid="about-word" />
+          {store.covered.some((c) => !c.off) ? (
+            <div className="stack pt-2">
+              <p className="font-semibold">{T.about.wordChoose}</p>
+              <div className="row">
+                {store.covered.filter((c) => !c.off).map((c) => (peek === c.key
+                  ? <button key={c.key} type="button" className="chip mine-chip" aria-pressed={about?.word === c.word} onClick={() => set({ ...(about?.insult ? { insult: about.insult } : {}), word: c.word })} translate="no">{c.word}</button>
+                  : <span key={c.key} onClickCapture={() => setPeek(c.key)}><Bar text={c.word} /></span>))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {kind === 'sentence' ? (
+        <div className="stack">
+          <p className="font-semibold">{T.about.sentence}</p>
+          <div className="stack" role="radiogroup" aria-label={T.about.sentence} onKeyDown={arrowKeys}>
+            {insults.filter((i) => i.sentence.trim()).map((i, n) => (
+              <button key={i.id} type="button" role="radio" aria-checked={about?.insult === i.id} tabIndex={about?.insult === i.id || (!about?.insult && n === 0) ? 0 : -1} className="choice"
+                onClick={() => { setTyping(false); set({ insult: i.id, sentence: i.sentence }); }} translate="no">
+                <span>{i.name}</span>
+                {about?.insult === i.id ? <span className="block font-normal pt-1">{i.sentence}</span> : null}
+              </button>
+            ))}
+          </div>
+          {typing ? (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`${id}-s`} className="font-semibold">{T.about.typeSentence}</label>
+              <textarea id={`${id}-s`} className="field !min-h-[5rem]" value={about?.sentence ?? ''} onChange={(e) => set({ sentence: e.target.value })} translate="no" data-testid="about-sentence" />
+            </div>
+          ) : <button type="button" className="btn btn-line self-start" onClick={() => { setTyping(true); set({ sentence: '' }); }} data-testid="about-type-sentence">{T.about.typeSentence}</button>}
+        </div>
+      ) : null}
+    </>
+  );
+}

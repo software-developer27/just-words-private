@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dev-dist/
+delivery/
+e2e-results/
+test-results/
+.wrangler/
+*.log

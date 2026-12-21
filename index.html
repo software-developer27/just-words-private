@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="%APP_DESCRIPTION%" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F7F5F0" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>%APP_NAME%</title>
+    <script>
+      // Use the saved colours and text size before anything is drawn, so the screen never flashes.
+      try {
+        var s = JSON.parse(localStorage.getItem('%STORAGE_KEY%')).settings, d = document.documentElement;
+        if (s.theme === 'light' || s.theme === 'dark') d.setAttribute('data-theme', s.theme);
+        if (s.textSize === 'large' || s.textSize === 'larger') d.setAttribute('data-text', s.textSize);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

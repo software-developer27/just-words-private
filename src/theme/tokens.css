@@ -1,0 +1,39 @@
+/*
+ * THE LOOK OF THE APP: calm, soft, easy to read in the evening. No red anywhere, also not for warnings or for "Stop".
+ * Every colour comes from these variables. Day is the default; night follows the device, unless Day or Night is chosen.
+ * Night values appear twice (device and choice). Change both.
+ * Keep the text readable: ink on paper and card at least 7:1; muted and link at least 4.5:1; on-accent on accent at least 4.5:1;
+ * edge and ring at least 3:1. The browser checks (npm run e2e) test this on every page.
+ */
+:root {
+  --paper: #F7F5F0;        /* the page */
+  --card: #FFFFFF;         /* fields, cards, the menu */
+  --ink: #2B2B2B;          /* text */
+  --muted: #5E5A55;        /* hints, times, dates */
+  --line: #DDD8CF;         /* thin lines */
+  --edge: #857F77;         /* borders of buttons and fields */
+  --accent: #2F6B6B;       /* main buttons, the active menu item */
+  --on-accent: #FFFFFF;    /* text on main buttons */
+  --accent-soft: #E3EEEC;  /* chosen options, the minute card */
+  --link: #2A6262;         /* links */
+  --ring: #2F6B6B;         /* focus, chosen borders, charts */
+  --mine: #F1EEE8;         /* where a word you typed, or a sentence you kept, is shown */
+  --cover: #B8B4AD;        /* the grey bar over a covered word */
+  --radius: .875rem;
+  --font: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif; /* made to be easy to read; saved inside the app, works offline */
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #161A1D; --card: #1F2428; --ink: #E8E6E1; --muted: #A9A49C; --line: #343A40; --edge: #7A8086;
+    --accent: #7FB3B0; --on-accent: #161A1D; --accent-soft: #24363A; --link: #8DC0BD; --ring: #7FB3B0;
+    --mine: #262B30; --cover: #4A4F54;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #161A1D; --card: #1F2428; --ink: #E8E6E1; --muted: #A9A49C; --line: #343A40; --edge: #7A8086;
+  --accent: #7FB3B0; --on-accent: #161A1D; --accent-soft: #24363A; --link: #8DC0BD; --ring: #7FB3B0;
+  --mine: #262B30; --cover: #4A4F54;
+  color-scheme: dark;
+}

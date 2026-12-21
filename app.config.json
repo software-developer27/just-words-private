@@ -1,0 +1,10 @@
+{
+  "name": "Just Words",
+  "shortName": "Just Words",
+  "slug": "just-words",
+  "description": "For the moments when someone's words hurt you, today or long ago. Everything stays on this device.",
+  "address": "https://just-words.paulatims.workers.dev",
+  "themeColor": "#2F6B6B",
+  "backgroundColor": "#F7F5F0",
+  "atLeast": { "exercises": 41, "kinds": 13 }
+}

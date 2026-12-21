@@ -1,0 +1,88 @@
+// TEXTS TO READ: the 28 pages of "Why words get in", and the passages shown on the first page of some exercises.
+// Word for word from 04_CONTENT part 3. All quotations are exact, as in the research file.
+
+export interface ReadingPage { id: string; title: string; text: string }
+export interface ReadingGroup { title: string; pages: ReadingPage[] }
+
+export const READING_INTRO = 'Short pages to read when you like. One screen each.';
+
+export const READING: ReadingGroup[] = [
+  {
+    title: 'What an insult does',
+    pages: [
+      { id: 'R01', title: 'Three things an insult does', text: 'An insult does three things, at three speeds. First the jolt: a burst of attention within a quarter of a second, before you can think. Then the hurt: it lasts minutes or hours, and it can get smaller. Then, sometimes, the doubt: it begins when you take the other person\'s picture of you as true, and it can stay for years. This app works on the hurt, and most of all on the doubt. It does not promise to switch off the jolt. That is why a sting is not a failure.' },
+      { id: 'R02', title: 'Why the first second always hurts', text: 'In one study, people read insults on a screen while their brain activity was measured. The first reaction came within a quarter of a second. It was just as strong when the insult was about somebody else, and still as strong after 120 insults. This jolt reacts to the word, which has gathered its force over a lifetime of hearing it used. It has not checked whether the word fits you. The later, more thoughtful reaction did fade during the session.' },
+      { id: 'R03', title: 'Why a sentence can feel true when I know better', text: 'In one study, people rated an old sentence about themselves in two ways: how much they believed it with their head, and how true it felt. With the head they gave it about 52 to 65 out of 100. As a feeling, it was 83 to 90. Your head and your feeling can be far apart. That is why this app asks how true something feels, not what you know. If you answer with your head, you will hardly see a change.' },
+      { id: 'R04', title: 'The sentence an insult leaves behind', text: 'A humiliating moment can leave two things: a picture, and a sentence about yourself, such as "I am …" or "People will …". Later, when something looks a little like that moment, both come back and feel like the present. The scene is over, but the sentence goes on working. Finding it, and weighing it against what you know today, is the main work of this app.' },
+      { id: 'R05', title: 'Why old insults still hurt', text: 'When people remembered an old social hurt, they felt it again more strongly than when they remembered an old bodily pain. That is how memory works for this kind of pain. It is not a weakness of yours. It is also why old insults are worth working on, one at a time.' },
+      { id: 'R06', title: 'Offended or ashamed: two different things', text: 'When someone tries to make you small, two things can happen. You can notice: this person is trying to put me down. You may be surprised, bored, even amused, but your view of yourself stays yours. The philosopher Emma McTernan calls this taking offence, and she sees it as a way of not accepting the other person\'s picture. Or you take over their picture and look at yourself with their eyes. That is shame. The doubt lives in the second.' },
+    ],
+  },
+  {
+    title: 'Why some words get in',
+    pages: [
+      { id: 'R07', title: 'Why we sometimes become what they say', text: 'Faced with someone stronger, a person may give up their own view for a moment, read the other person from inside, and become what is expected: not only in behaviour, but in what they see and feel. The psychoanalyst Sándor Ferenczi called this "identification with the aggressor". It happens by itself, and it once helped people get through. Ferenczi saw the most harmful part in this: the child takes over the attacker\'s guilt and feels bad, because that is easier to bear than feeling helpless. Jay Frankel showed that milder forms of it are part of everyday life.' },
+      { id: 'R08', title: 'Still being the picture someone had of me', text: 'Frankel describes two outcomes. A child who lived with danger learns to become whatever others want at the moment. A child who lived with criticism goes on being the picture a parent once had of them, long after the parent has stopped saying it. If an old insult feels like a description of who you are, it may be such a picture.' },
+      { id: 'R09', title: 'Something of theirs that I kept', text: 'In psychoanalysis, "projection" means putting something of one\'s own into another person. Frankel sees an everyday form of it in how ready we are to take in what others project into us. Ronald Britton describes a patient whose mother, as he reads it, put her own sense of being faulty into her son, and then saw something wrong in him. An insult can be looked at in the same way: someone puts something of their own into you, and you keep it.' },
+      { id: 'R10', title: 'The old deal: I will be what you need, and you will love me', text: 'Why do we let ourselves be judged like this? The psychoanalyst Adam Phillips finds Freud\'s answer very simple: we are afraid of losing love. A child makes a kind of deal with the parents: to be what they need, in return for love and protection. A voice in you that agrees with an insult may still be keeping that old deal.' },
+      { id: 'R11', title: 'When anger turns against myself', text: 'Phillips follows Freud\'s reading of Hamlet: anger that was meant for someone else can turn against oneself and become self-blame. After an insult, it is worth asking where your anger went. Sometimes the blame you feel was really meant for the person who said it.' },
+    ],
+  },
+  {
+    title: 'The inner critic',
+    pages: [
+      { id: 'R12', title: 'The inner critic, and who gave it its place', text: 'Psychoanalysis calls the inner judge the "super-ego". Freud saw it as the heir of the parents\' authority, and even of the parents\' own inner judge. Melanie Klein thought that something hostile is in it from the very beginning, and that only love softens it. Britton asks less how harsh it is, and more what position it has: who in you has the right to judge? He compares it to a country. A kinder king is good, but a change of the constitution is better.' },
+      { id: 'R13', title: 'What the inner critic is really like', text: 'Phillips describes the inner critic as narrow, repetitive and poor in words. It has no news about us. It frightens us because it is frightened itself. And where there is self-hatred, there is also self-love: the critic gives a pleasure that nobody forbids. That is why counting its sentences, as in "My inner critic as a dinner guest", can help.' },
+      { id: 'R14', title: 'Why the inner critic comes when something goes well', text: 'Britton describes a kind of inner critic that attacks exactly when a person stands up for themselves or succeeds. He calls it "ego-destructive": it works against the self, out of envy. If an old insult comes back on a good day, it may be this critic speaking. That says more about the critic than about you.' },
+      { id: 'R15', title: 'Why the doubt is hard to give up', text: 'Doubt is unpleasant, and still it can be a familiar place. Britton describes a patient for whom feeling unappreciated was no pleasure, but it was safe. Frankel adds that taking on a bad picture of oneself can be a way to stay connected with someone who is out of reach. So the doubt may once have had good reasons. Seeing them can make it easier to let it go.' },
+      { id: 'R16', title: '"I regret this" and "You are bad" are not the same', text: 'An inner accusation and your own regret are different things. Regret belongs to you: you know what you would do differently. An accusation comes from a judge who wants you small. Britton writes that when you take over the regret yourself, the accuser loses power. That is why "Question my inner critic" asks what you really regret.' },
+      { id: 'R17', title: 'The first explanation is never the only one', text: 'The inner critic speaks as if there were only one way to understand what happened. Phillips suggests the opposite: more than one interpretation, and talking instead of judging. When you find several explanations, none of them has to be the last word. That is the idea behind "Why did this word stay with me?".' },
+    ],
+  },
+  {
+    title: 'Hints, looks and other people',
+    pages: [
+      { id: 'R18', title: 'Why a hint can hurt more than an open insult', text: 'A hint is friendly and unfriendly at the same time, and that makes it hard to bear. Ferenczi saw what happens when someone hides boredom or dislike behind a kind face: the other person begins to blame themselves and to doubt what they noticed. He thought this even more harmful than open cruelty, because it leaves a person alone with what they lived through. He wrote about parents and analysts. This app carries it over to neighbours and others.' },
+      { id: 'R19', title: 'What I noticed is real. What it means is open.', text: 'With a hint, keep two things apart. What you noticed is real: the tone, the look, the silence. Nobody has to confirm it. What it means is open. People who are always on the lookout notice a great deal, and can still misread why others act as they do. So this app never says "you imagined it", and never says "it was harmless". It asks you to keep more than one meaning open.' },
+      { id: 'R20', title: 'Being seen: shame and the one who looks on', text: 'The psychoanalyst John Steiner separates two figures. Trouble with the person you love and need leads mainly to guilt. Trouble with the person who looks on and judges leads to shame. Being looked down on feels so unbearable that people want to end it at once: by hiding, by winning admiration, or by putting someone else down. Steiner describes another way out: interest in a person you value can take the place of the fight with the one who looks down.' },
+      { id: 'R21', title: 'Other people notice less than we think', text: 'Each of us stands in the middle of our own world, so we think others notice us more than they do. In one study, people wearing an embarrassing T-shirt guessed that about twice as many people had noticed it as really had. After a group talk, people thought that their slips had stood out more than they had. Their guesses did not come from nowhere; they were only too high. The study is about noticing. It does not say that people think well of us.' },
+      { id: 'R22', title: 'What an insult says about the one who says it', text: 'An insult is also news about the person who says it. Some people humiliate others to get rid of their own humiliation. Some see in you what they cannot bear in themselves. Some hide that they are embarrassed. Some want to pull you away from what you are doing. Seneca noticed that those who most like to insult others can bear insults least. You will seldom know for sure. And it must not turn into contempt: no exercise in this app works by making the other person worthless.' },
+      { id: 'R23', title: 'Being easily touched is also a gift', text: 'People who seem untouchable are sometimes defending themselves against how easily they are touched. Frankel points out that the same openness that lets words in can also become generosity and compassion. The aim of this app is not a wall. It is this: I notice that I was hit. I know whose view this is. I have something to say, or I choose to say nothing. And I get back to my evening.' },
+    ],
+  },
+  {
+    title: 'What helps, and what this app does not say',
+    pages: [
+      { id: 'R24', title: 'Asking "how did it happen?" instead of "why me?"', text: '"Why me?" and "What does this say about me?" are questions without an end. They turn one event into a rule about yourself. "How did it happen?" stays with this day, this place, these words: what came first, what came next, where it could have gone differently. In one study, people who practised the "how" question every day went over things less than people who practised relaxation.' },
+      { id: 'R25', title: 'Two kinds of laughing', text: 'Humour can be kind: for a moment, the part of you that watches and the part of you that acts meet in amusement. But humour can also attack you, or cover something up. Seneca advised laughing at yourself first, before others can. Whether that suits you is your decision. In this app, you may laugh about your inner critic, never about your hurt.' },
+      { id: 'R26', title: 'Anger on my own side', text: 'Kindness to yourself may not be enough when nobody inside says "stop". People with a harsh inner critic often give in under its attacks. Anger on your own side sets a limit. It is protection, not revenge. The texts disagree about anger: some say calm it down, because it clouds the mind; others say use it, and look where it went. This app does both: calm in front of others, and anger on your own side at home.' },
+      { id: 'R27', title: 'What hurts most is not what is truest', text: 'Seneca tells of a senator who bore heavy accusations calmly, and then cried over one silly name. How much a word hurts says nothing about whether it is true. A word hurts because it finds a place in you, not because it is right.' },
+      { id: 'R28', title: 'Why this app never says "only you can hurt yourself"', text: 'Some texts say that nobody but you can put you down: only your own thoughts hurt. Others say that power, rank and being left alone are real, and that they work on us. This app never says "only you can hurt yourself", because that would be one more accusation. Your thoughts matter, and so does what others really did.' },
+    ],
+  },
+];
+
+export const readingById = (id: string) => READING.flatMap((g) => g.pages).find((p) => p.id === id);
+
+export interface Passage { id: string; text: string; from: string; about?: string }
+
+/** Each passage is shown with its source line in quiet text, and below it what it is about, where there is one. */
+export const PASSAGES: Passage[] = [
+  { id: 'P01', text: '"The invulnerable is not that which is never struck, but that which is never wounded."', from: 'Seneca, On the Firmness of the Wise Man, chapter 3. Translated by Aubrey Stewart, 1889.' },
+  { id: 'P02', text: '"He receives some blows, but when he has received them he rises superior to them, heals them, and brings them to an end."', from: 'Seneca, the same text, chapter 10.', about: 'Seneca says this about great losses. He counts insults as smaller still.' },
+  { id: 'P03', text: '"It necessarily follows that he who is disquieted at anyone\'s scorn would value that person\'s admiration."', from: 'Seneca, the same text, chapter 13 (part of a longer sentence).' },
+  { id: 'P04', text: '"He will do as Cato did when he was struck in the face; he did not flare up and revenge the outrage, he did not even pardon it, but ignored it, showing more magnanimity in not acknowledging it than if he had forgiven it."', from: 'Seneca, the same text, chapter 14.' },
+  { id: 'P05', text: '"Those who are most eager to offer affronts are least able to endure them."', from: 'Seneca, the same text, chapter 18 (part of a longer sentence).' },
+  { id: 'P06', text: '"As for insults, offensive language, marks of disgrace, and suchlike disfigurements, he ought to bear them as he would bear the shouts of the enemy, and darts or stones flung from a distance, which rattle upon his helmet without causing a wound."', from: 'Seneca, the same text, chapter 19 (the sentence goes on).' },
+  { id: 'P07', text: '"Where judgment is, there conversation should be."', from: 'Adam Phillips, Against Self-Criticism, 2015.', about: 'The inner critic passes sentences. Phillips wants it to have to talk with others.' },
+  { id: 'P08', text: '"We stop being ourselves and transform ourselves into someone else\'s image of us."', from: 'Jay Frankel, on Ferenczi\'s idea of identification with the aggressor, 2002, page 102.', about: 'What happens by itself when someone stronger threatens us.' },
+  { id: 'P09', text: '"Even though this function could not be silenced, it could be assessed"', from: 'Ronald Britton, Sex, Death, and the Superego, 2003, page 116.', about: 'About his patient\'s inner critic at the end of their work: it could not be made silent, but it could be judged.' },
+  { id: 'P10', text: '"Patients feel humiliated when they feel small, dependent, and looked down on."', from: 'John Steiner, Seeing and Being Seen, 2011, page 26.', about: 'Why a look can be as bad as a word.' },
+  { id: 'P11', text: '"Why give another individual the power and right to judge you?"', from: 'David D. Burns, Feeling Good, 1980, chapter 11.', about: 'No person is a court for another person.' },
+  { id: 'P12', text: '"in taking offense, one resists another\'s view"', from: 'Emma McTernan, Taking Offense, 2021, part III.', about: 'The difference between being offended and being ashamed.' },
+  { id: 'P13', text: '"saying it doesn\'t make it so"', from: 'A teaching page based on Raymond Novaco\'s stress inoculation.', about: 'A line short enough for one breath.' },
+  { id: 'P14', text: '"Yes, that\'s there."', from: 'Eugene Gendlin, Focusing, 1978, step 1.', about: 'Greeting something without going into it.' },
+  { id: 'P15', text: '"the social spotlight has less wattage than we generally believe"', from: 'Thomas Gilovich, Victoria Medvec and Kenneth Savitsky, The Spotlight Effect, 2000, page 221.', about: 'People notice less of us than we think.' },
+];
+
+export const passageById = (id: string | undefined) => PASSAGES.find((p) => p.id === id);
