@@ -119,9 +119,33 @@ export function answersOf(ex: Exercise, o: OpenExercise, fill: (s: string) => st
   return out;
 }
 
+/** Something was typed or chosen: an answer, a number, a note, or a word, a few words or a sentence in "What is this about?". */
 export const hasAnything = (ex: Exercise | undefined, o: OpenExercise): boolean =>
   o.note.trim() !== '' || Object.values(o.before).some((n) => n !== null) || Object.values(o.after).some((n) => n !== null)
+  || !!(o.about?.word?.trim() || o.about?.name?.trim() || (!o.about?.insult && o.about?.sentence?.trim()))
   || (ex ? answersOf(ex, o).length > 0 : Object.values(o.answers).some((v) => !isEmpty(v)));
+
+/** Is the open exercise the one a page wants to start? Same exercise, form and part, and about the same old insult if the page names one. */
+export function sameOpen(o: OpenExercise | null, exerciseId: string, w: { form?: string; part?: number; about?: { insult?: string }; for?: { insult: string } }): boolean {
+  if (!o || o.exerciseId !== exerciseId || o.form !== w.form || o.part !== w.part) return false;
+  const wanted = w.for?.insult ?? w.about?.insult;
+  return !wanted || (o.for?.insult ?? o.about?.insult) === wanted;
+}
+
+/** Where "Keep this sentence" can be pressed in this exercise, and which answers make up each kept text.
+ *  A step that belongs to a card (My reasons, My three lines) keeps into that card, also when it has only one field. */
+export function keepTargets(ex: Exercise, o: OpenExercise): { key: string; label: string; from: string[] }[] {
+  const out: { key: string; label: string; from: string[] }[] = [];
+  const own = (id: string) => `${o.startedAt}|${id}`;
+  for (const s of stepsOf(ex, o.form, o.part)) {
+    if ((s.do === 'write' || s.do === 'list') && s.card && s.keep) out.push({ key: s.card.id, label: s.keep, from: s.card.from });
+    if (s.do === 'list' && s.keep && !s.card) out.push({ key: own(s.id), label: s.keep, from: [s.id] });
+    if (s.do === 'choose' && s.keep) out.push({ key: own(s.id), label: s.keep, from: [s.id] });
+    if (s.do === 'write' && s.card) continue;
+    for (const f of fieldsOf(s, o.answers)) if (f.keep) out.push({ key: own(f.id), label: f.keep, from: [f.id] });
+  }
+  return out;
+}
 
 /** The newest entry of an exercise in which this step or field was answered. */
 export function lastAnswer(entries: Entry[], exerciseId: string, step: string, also: (e: Entry) => boolean = () => true): { at: string; value: Value; entry: Entry } | null {

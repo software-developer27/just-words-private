@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { T, fill } from '../content/texts';
 import { removeKept } from '../data/actions';
-import { dayHere, fmtShort } from '../data/dates';
+import { dayHere, fmtShort, ms } from '../data/dates';
 import { useApp } from '../state/app';
 import { Btn, Page } from '../ui/kit';
 import { Covered } from '../ui/Covered';
@@ -10,7 +10,7 @@ import { Covered } from '../ui/Covered';
 export function OwnWords() {
   const { store, update } = useApp();
   const [gone, setGone] = useState<string | null>(null);
-  const list = [...store.kept].filter((k) => !k.removed && k.lines.length).sort((a, b) => b.at.localeCompare(a.at));
+  const list = [...store.kept].filter((k) => !k.removed && k.lines.length).sort((a, b) => ms(b.at) - ms(a.at));
   return (
     <Page title={T.ownWords.title} name="own-words">
       <p>{T.ownWords.intro}</p>

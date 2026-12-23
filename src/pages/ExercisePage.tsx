@@ -8,12 +8,13 @@ import { MEASURES } from '../content/measures';
 import type { Exercise, Form } from '../content/types';
 import { setExerciseNote, startExercise, type StartWith } from '../data/actions';
 import type { For, Store } from '../data/schema';
-import { formsOf, lastAnswer, screensOf, stepsOf } from '../engine/exercise';
+import { formsOf, lastAnswer, sameOpen, screensOf, stepsOf } from '../engine/exercise';
 import { cardLines } from '../engine/tokens';
 import { useApp } from '../state/app';
 import { Btn, Page } from '../ui/kit';
 import { Tabs } from '../ui/Tabs';
 import { Passage } from '../ui/steps/writing';
+import { Covered } from '../ui/Covered';
 import { aboutInsult, isWide } from '../ui/start';
 import { EntryRow } from './Entries';
 
@@ -42,6 +43,7 @@ export function ExercisePage() {
   const wide = isWide();
   const forms = ex ? formsToChoose(ex, store, wide) : [];
   const [chosen, setChosen] = useState<string | undefined>(q.get('form') ?? undefined);
+  const [editing, setEditing] = useState(false);
   if (!ex) return <Navigate to="/exercises" replace />;
   const tab = TABS.includes(q.get('tab') ?? '') ? q.get('tab')! : 'start';
   const fixedPart = q.get('part') ? Number(q.get('part')) : undefined;
@@ -55,7 +57,8 @@ export function ExercisePage() {
     if (forKind) w.for = { insult: insult.id, kind: forKind, ...(q.get('step') !== null ? { step: Number(q.get('step')) } : {}) };
   }
   const mine = store.entries.filter((e) => e.exerciseId === ex.id).reverse();
-  const isOpen = store.open?.exerciseId === ex.id && store.open.form === w.form && store.open.part === w.part;
+  // Opened for another old insult, the exercise starts fresh (the one that was open is saved as unfinished).
+  const isOpen = sameOpen(store.open, ex.id, w);
   const start = (ladderEdit?: boolean) => {
     if (!isOpen || ladderEdit) update((s, now) => startExercise(s, ex, now, s.open ? exerciseById(s.open.exerciseId) : undefined, { ...w, ladderEdit }));
     nav('/do');
@@ -100,11 +103,23 @@ export function ExercisePage() {
         ) },
         { id: 'notes', label: T.exercise.tabNotes, panel: (
           <div className="flex flex-col gap-7">
+            {/* Covered words stay under grey bars here too; only "Change my notes" opens the field. */}
             <div className="stack">
-              <label htmlFor="ex-note" className="font-semibold">{T.exercise.notesLabel}</label>
-              <p id="ex-note-h" className="muted">{T.exercise.notesHint}</p>
-              <textarea id="ex-note" className="field" aria-describedby="ex-note-h" value={store.exerciseNotes[ex.id]?.text ?? ''}
-                onChange={(e) => update((s, now) => setExerciseNote(s, ex.id, e.target.value, now))} data-testid="exercise-note" translate="no" />
+              {editing ? (
+                <>
+                  <label htmlFor="ex-note" className="font-semibold">{T.exercise.notesLabel}</label>
+                  <p id="ex-note-h" className="muted">{T.exercise.notesHint}</p>
+                  <textarea id="ex-note" className="field" aria-describedby="ex-note-h" autoFocus value={store.exerciseNotes[ex.id]?.text ?? ''}
+                    onChange={(e) => update((s, now) => setExerciseNote(s, ex.id, e.target.value, now))} data-testid="exercise-note" translate="no" />
+                  <Btn onClick={() => setEditing(false)} id="exercise-note-done">{T.entry.noteDone}</Btn>
+                </>
+              ) : (
+                <>
+                  <h2 className="!text-base">{T.exercise.notesLabel}</h2>
+                  {store.exerciseNotes[ex.id]?.text.trim() ? <p className="pre" data-testid="exercise-note-text"><Covered text={store.exerciseNotes[ex.id].text} /></p> : null}
+                  <Btn look="text" onClick={() => setEditing(true)} id="exercise-note-change">{store.exerciseNotes[ex.id]?.text.trim() ? T.exercise.notesChange : T.exercise.notesWrite}</Btn>
+                </>
+              )}
             </div>
             <div className="stack">
               <h2>{T.exercise.earlier}</h2>

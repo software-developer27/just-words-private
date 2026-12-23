@@ -150,6 +150,7 @@ test('done 1: stop in the middle, close the app, and carry on later; then read i
   await toTheEnd(page, 'one-small-thing');
   await page.getByTestId('done-read').click();
   await expect(page.locator('main')).toContainText('I do not greet the neighbours first.');
+  await page.getByTestId('entry-note-change').click(); // the note opens only when you ask for it (covered words)
   await page.getByTestId('entry-note').fill('It was one evening.');
   expect((await saved(page)).entries[0].note).toBe('It was one evening.');
   await page.getByTestId('entry-delete').click();
@@ -237,7 +238,6 @@ test('done 4, 7, 8: Today never shows the short name; the two questions after se
   await p.reload();
   await p.getByTestId('check-answer').click();
   await expect(p.getByTestId('check-about')).toContainText('Neighbour, 2024');
-  await p.getByTestId('check-answer').click();
   await p.getByTestId('hurt-2').click(); await p.getByTestId('belief-3').click();
   await p.getByTestId('check-save').click();
   await p.getByTestId('check-later').click();
@@ -471,8 +471,9 @@ test('open in two windows: what you write in one shows in the other', async ({ c
   await seed(a); await seed(b);
   const address = './#/exercise/find-the-sentence?tab=notes';
   await a.goto(address); await b.goto(address);
+  await a.getByTestId('exercise-note-change').click();
   await a.getByTestId('exercise-note').fill('From the first window');
-  await expect(b.getByTestId('exercise-note')).toHaveValue('From the first window', { timeout: 4000 });
+  await expect(b.getByTestId('exercise-note-text')).toHaveText('From the first window', { timeout: 4000 });
   await expect(b.getByTestId('other-window')).toBeVisible();
 });
 
@@ -517,7 +518,7 @@ test('works without internet after the first visit', async ({ page, context }) =
 
 test('nothing sticks out sideways: small phone, tablet, computer, and very large text', async ({ page }) => {
   test.setTimeout(180_000);
-  for (const [w, h, size] of [[320, 640, ''], [390, 780, '200%'], [820, 1180, ''], [820, 1180, '200%'], [1366, 850, ''], [1366, 850, '200%']] as const) {
+  for (const [w, h, size] of [[320, 640, ''], [320, 640, '200%'], [390, 780, '200%'], [820, 1180, ''], [820, 1180, '200%'], [1366, 850, ''], [1366, 850, '200%']] as const) {
     await page.setViewportSize({ width: w, height: h });
     await page.goto('./#/');
     await page.reload();
@@ -560,4 +561,169 @@ test('readable for everyone: no WCAG A or AA problem on any page or screen, in d
     }
     await ctx.close();
   }
+});
+
+// ---- Repairs in version 1.1
+
+test('1.1: the two questions after seven days end when answered; they do not come back, and the insult is on the list', async ({ browser }) => {
+  const resting = { ...INSULT, state: 'resting', restFrom: '2026-12-13', checkDue: '2026-12-20', firstWayDone: '2026-12-13' };
+  const { ctx, p } = await phone(browser, { ...SEED, insults: [resting] });
+  await p.clock.setFixedTime(new Date('2026-12-20T10:00:00'));
+  await p.goto('http://localhost:4173/#/');
+  await p.getByTestId('check-answer').click();
+  await expect(p.getByTestId('check-not-now')).toBeVisible();
+  await p.getByTestId('hurt-2').click(); await p.getByTestId('belief-3').click();
+  await p.getByTestId('check-save').click();
+  await expect(p.getByTestId('check-done')).toBeVisible();
+  await p.goto('http://localhost:4173/#/');
+  await expect(p.getByTestId('check')).toBeHidden();
+  const s = await saved(p);
+  expect([s.insults[0].state, s.insults[0].checkDue, s.insults[0].checks.length]).toEqual(['list', null, 1]);
+  await ctx.close();
+});
+
+test('1.1: a covered word in a note stays under a grey bar; "Change the note" opens the field', async ({ page }) => {
+  await page.goto('./#/settings');
+  await page.getByTestId('cover-another').click();
+  await page.getByTestId('cover-word').fill('čaj');
+  await page.getByRole('button', { name: T.settings.saveWord, exact: true }).click();
+  await page.goto('./#/entries');
+  await page.getByTestId('note-new').click();
+  await page.getByTestId('new-note').fill('She said čaj again.');
+  await page.getByTestId('note-save').click();
+  await page.getByTestId('entry-row').first().click();
+  await expect(page.locator('main')).not.toContainText('čaj');
+  await expect(page.getByTestId('entry-note-text').getByTestId('cover-bar')).toHaveCount(1);
+  await page.getByTestId('entry-note-change').click();
+  await expect(page.getByTestId('entry-note')).toHaveValue('She said čaj again.');
+  await page.getByTestId('entry-note').fill('She said čaj again. I stayed calm.');
+  await page.getByTestId('entry-note-done').click();
+  await expect(page.getByTestId('entry-note-text')).toContainText('I stayed calm.');
+  await expect(page.locator('main')).not.toContainText('čaj');
+});
+
+test('1.1: a new note and the good thing of the day are still there after the app closes before saving', async ({ page }) => {
+  await page.goto('./#/entries');
+  await page.getByTestId('note-new').click();
+  await page.getByTestId('new-note').fill('Half a thought');
+  await page.waitForTimeout(700);
+  await page.reload();
+  await expect(page.getByTestId('new-note')).toHaveValue('Half a thought');
+  await page.getByTestId('note-cancel').click();
+  await expect(page.getByTestId('new-note')).toBeHidden();
+  await page.clock.setFixedTime(new Date('2026-12-20T19:00:00'));
+  await page.goto('./#/questions');
+  await page.getByTestId('daily-words-4').click();
+  await page.getByTestId('how-long-0').click();
+  await page.getByTestId('signs-next').click();
+  await page.getByTestId('good-open').click();
+  await page.getByTestId('good-line').fill('I said hello first.');
+  await page.waitForTimeout(700);
+  await page.reload();
+  await expect(page.getByTestId('good-line')).toHaveValue('I said hello first.');
+  await page.getByTestId('good-next').click();
+  expect((await saved(page)).days[0]).toMatchObject({ done: true });
+});
+
+test('1.1: two windows: what you type is not lost when the other window saves at the same moment', async ({ context }) => {
+  const a = await context.newPage(), b = await context.newPage();
+  await seed(a); await seed(b);
+  await a.goto('./#/exercise/change-how-the-word-looks'); await a.getByTestId('start').click();
+  await a.getByTestId('about-word').fill('initial');
+  await a.waitForTimeout(800);
+  await b.goto('./#/settings');
+  await b.getByTestId('theme-dark').click();           // the other window saves half a second later
+  await a.getByTestId('about-word').fill('edited');     // typed while that save is waiting
+  await a.waitForTimeout(1500);
+  await expect(a.getByTestId('about-word')).toHaveValue('edited');
+  const s = await saved(a);
+  expect([s.open.about.word, s.settings.theme]).toEqual(['edited', 'dark']);
+});
+
+test('1.1: "Delete everything" empties the other window too, and deletes the notes for the next version', async ({ context }) => {
+  const a = await context.newPage(), b = await context.newPage();
+  await seed(a); await seed(b);
+  await a.goto('./#/entries');
+  await a.getByTestId('note-new').click(); await a.getByTestId('new-note').fill('Keep me?'); await a.getByTestId('note-save').click();
+  await a.evaluate((k) => localStorage.setItem(k, JSON.stringify([{ id: 'n1', page: 'Today', comment: 'an idea' }])), `${app.slug}/app-notes`);
+  await b.goto('./#/entries');
+  await expect(b.getByTestId('entry-row')).toHaveCount(1, { timeout: 4000 });
+  await a.goto('./#/settings');
+  await a.getByTestId('delete').click(); await a.getByTestId('delete-yes').click();
+  await expect(a.getByTestId('deleted')).toBeVisible();
+  await expect(b.getByTestId('entry-row')).toHaveCount(0, { timeout: 4000 });
+  await b.getByTestId('note-new').click(); await b.getByTestId('new-note').fill('After');   // a save in the other window
+  await b.waitForTimeout(800);
+  const s = await saved(a);
+  expect([s.entries.length, await a.evaluate((k) => localStorage.getItem(k), `${app.slug}/app-notes`)]).toEqual([0, null]);
+});
+
+test('1.1: if a note for the next version cannot be saved, the warning stays after other things are saved', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 } });
+  await ctx.addInitScript((k) => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, v: string) { if (key === k) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, key, v); };
+  }, `${app.slug}/app-notes`);
+  const p = await ctx.newPage();
+  await seed(p);
+  await p.goto('http://localhost:4173/#/settings');
+  await p.getByTestId('note-button-on').click();
+  await p.getByTestId('note-button').click();
+  await p.getByTestId('note-idea').click();
+  await p.getByTestId('note-comment').fill('An idea');
+  await p.getByTestId('app-note-save').click();
+  await expect(p.getByTestId('not-saving')).toBeVisible();
+  await p.getByTestId('theme-dark').click();
+  await p.waitForTimeout(800);
+  await expect(p.getByTestId('not-saving')).toBeVisible();
+  await ctx.close();
+});
+
+test('1.1: Today changes by itself at the evening time, without loading the page again', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-20T17:59:30') });
+  await page.goto('./#/');
+  await expect(page.getByTestId('questions')).toBeHidden();
+  await page.clock.runFor(90_000);
+  await expect(page.getByTestId('questions')).toBeVisible();
+});
+
+test('1.1: the month suggestion can be skipped; the menu stays in one row with larger text on a small phone', async ({ browser }) => {
+  const done = { ...INSULT, state: 'done', firstWayDone: '2026-11-01' };
+  const { ctx, p } = await phone(browser, { ...SEED, insults: [done], settings: { firstStep: 6, nameAsked: true, textSize: 'larger' } });
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.clock.setFixedTime(new Date('2026-12-20T10:00:00'));
+  await p.goto('http://localhost:4173/#/');
+  await expect(p.getByTestId('month')).toBeVisible();
+  const items = await p.locator('.menu li:visible').evaluateAll((li) => li.map((x) => Math.round(x.getBoundingClientRect().top)));
+  expect(new Set(items).size, 'one row').toBe(1);
+  await noSideways(p, '320 px, larger text');
+  await p.getByTestId('month-skip').click();
+  await expect(p.getByTestId('month')).toBeHidden();
+  await ctx.close();
+});
+
+test('1.1: My changes shows the switch between the two questions also when only one has numbers', async ({ browser }) => {
+  const e = { id: 'e1', exerciseId: 'truer-sentence', title: 'A truer sentence about me', startedAt: T0, at: T0, finished: true, before: { belief: 7 }, after: { belief: 3 }, answers: [], note: '', tags: [], version: '1.0', updatedAt: T0 };
+  const { ctx, p } = await phone(browser, { ...SEED, entries: [e] });
+  await p.goto('http://localhost:4173/#/changes');
+  await expect(p.getByTestId('pair-truer-sentence')).toBeVisible();
+  await p.getByTestId('which-hurt').click();
+  await expect(p.getByTestId('pair-truer-sentence')).toBeHidden();
+  await p.getByTestId('which-belief').click();
+  await expect(p.getByTestId('pair-truer-sentence')).toBeVisible();
+  await ctx.close();
+});
+
+test('1.1: choosing a covered word in "What is this about?" keeps the keyboard in its place', async ({ page }) => {
+  await page.goto('./#/settings');
+  await page.getByTestId('cover-another').click();
+  await page.getByTestId('cover-word').fill('cepec');
+  await page.getByRole('button', { name: T.settings.saveWord, exact: true }).click();
+  await start(page, 'change-how-the-word-looks');
+  const bar = page.getByTestId('play-body').getByTestId('cover-bar');
+  await bar.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('play-body').locator('button.mine-chip')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('about-word')).toHaveValue('cepec');
 });

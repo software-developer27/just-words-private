@@ -6,7 +6,7 @@ import { T, count, fill } from '../content/texts';
 import { ENOUGH_TIMES, HOW_LONG, MEASURES, NOTHING_TODAY } from '../content/measures';
 import { SIGNS } from '../content/signs';
 import { addLookBack } from '../data/actions';
-import { addDays, appDay, dayHere, fmtLong, fmtShort, localDate } from '../data/dates';
+import { addDays, appDay, dayHere, fmtLong, fmtShort } from '../data/dates';
 import type { Pair } from '../data/schema';
 import { beforeAfter, dayLine, daysBetween, oneDecimal, type BeforeAfter } from '../data/stats';
 import { insultNumbers, lightestFirst } from '../engine/insults';
@@ -46,7 +46,7 @@ export function SignsPart() {
           return (
             <li key={sign} className="sign" data-testid="sign">
               <span className="font-semibold">{sign}</span>
-              <span className="muted">{on.length ? count(T.changes.noticed, on.length) : T.changes.notTapped}</span>
+              {on.length ? <span className="muted">{count(T.changes.noticed, on.length)}</span> : null}
               <span className="sign-steps" aria-hidden="true">{days.map((d) => <span key={d} className={`sign-dot${on.includes(d) ? ' clear' : ''}`} title={fmtLong(d)} />)}</span>
             </li>
           );
@@ -77,7 +77,7 @@ export function HowLongPart({ days }: { days: number | null }) {
 export function DailyPart({ days }: { days: number }) {
   const { store } = useApp();
   const m = MEASURES.find((x) => x.when.includes('day'))!;
-  const now = new Date(), today = localDate(now);
+  const now = new Date(), today = appDay(now);
   const line = dayLine(store, m.id, days, now);
   const [at, setAt] = useState<number | null>(null);
   const [box, W] = useWidth();
@@ -178,17 +178,21 @@ function Pair({ r, W }: { r: BeforeAfter; W: number }) {
 function Helps() {
   const { store } = useApp();
   const around = MEASURES.filter((m) => m.when.includes('exercise'));
-  const [id, setId] = useState(around[0]?.id ?? '');
+  const rowsOf = (measure: string) => beforeAfter(store, measure).filter((r) => r.pairs > 0);
+  // Start with a question that has numbers. The switch stays, also when the chosen question has none.
+  const [id, setId] = useState(() => around.find((x) => rowsOf(x.id).length > 0)?.id ?? around[0]?.id ?? '');
   const m = around.find((x) => x.id === id);
-  const rows = beforeAfter(store, id).filter((r) => r.pairs > 0);
+  const rows = rowsOf(id);
+  const any = around.some((x) => rowsOf(x.id).length > 0);
   const [box, W] = useWidth();
   return (
     <Section id="helps-h" title={T.changes.helpsHeading}>
       <div ref={box} />
-      {rows.length === 0 ? <p className="muted">{T.changes.helpsNone}</p> : (
+      {!any ? <p className="muted">{T.changes.helpsNone}</p> : (
         <>
           {around.length > 1 ? <Choice id="which" label={T.changes.helpsWhich} value={id} options={around.map((x) => [x.id, x.name] as [string, string])} onPick={setId} chips /> : null}
           {m ? <p className="font-semibold">{m.ask}</p> : null}
+          {rows.length === 0 ? <p className="muted">{T.changes.helpsNone}</p> : null}
           {m && rows.some((r) => r.pairs >= ENOUGH_TIMES) ? <><p>{T.changes.helpsText}</p><div className="scale-ends"><span>0 = {m.low}</span><span>10 = {m.high}</span></div></> : null}
           <ul>{rows.map((r) => <Pair key={r.exerciseId} r={r} W={W} />)}</ul>
         </>

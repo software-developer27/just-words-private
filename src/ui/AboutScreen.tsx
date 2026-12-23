@@ -4,7 +4,6 @@ import { T, fill } from '../content/texts';
 import type { AboutKind, Exercise } from '../content/types';
 import type { About, Store } from '../data/schema';
 import { lightestFirst } from '../engine/insults';
-import { Bar } from './Covered';
 import { InsultForm } from './InsultForm';
 import { arrowKeys } from './kit';
 
@@ -67,9 +66,16 @@ export function AboutScreen({ ex, kind, store, about, set }: { ex: Exercise; kin
             <div className="stack pt-2">
               <p className="font-semibold">{T.about.wordChoose}</p>
               <div className="row">
-                {store.covered.filter((c) => !c.off).map((c) => (peek === c.key
-                  ? <button key={c.key} type="button" className="chip mine-chip" aria-pressed={about?.word === c.word} onClick={() => set({ ...(about?.insult ? { insult: about.insult } : {}), word: c.word })} translate="no">{c.word}</button>
-                  : <span key={c.key} onClickCapture={() => setPeek(c.key)}><Bar text={c.word} /></span>))}
+                {/* One button for each word: the first tap shows it, the second chooses it. It stays the same button, so the keyboard keeps its place. */}
+                {store.covered.filter((c) => !c.off).map((c) => (
+                  <button key={c.key} type="button" translate="no" data-testid={peek === c.key ? undefined : 'cover-bar'}
+                    className={peek === c.key ? 'chip mine-chip' : 'cover'} aria-pressed={peek === c.key ? about?.word === c.word : undefined}
+                    aria-label={peek === c.key ? undefined : T.covered.bar} title={peek === c.key ? undefined : T.covered.bar}
+                    style={peek === c.key ? undefined : { width: `${Math.min(18, Math.max(2.5, c.word.length * 0.55))}em` }}
+                    onClick={() => (peek === c.key ? set({ ...(about?.insult ? { insult: about.insult } : {}), word: c.word }) : setPeek(c.key))}>
+                    {peek === c.key ? c.word : null}
+                  </button>
+                ))}
               </div>
             </div>
           ) : null}

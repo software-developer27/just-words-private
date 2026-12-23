@@ -1,8 +1,8 @@
-Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
+Project: just-words | Step: 05 | App version: 1.1 | Made by: npm run texts
 
-# Every text in Just Words, version 1.0
+# Every text in Just Words, version 1.1
 
-1801 texts, in the order people meet them. The first column says where the text is in the code (T = src/content/texts.ts; the others are files with the same name in src/content/). {Words in brackets} are filled in by the app; the third column shows the finished sentence.
+1816 texts, in the order people meet them. The first column says where the text is in the code (T = src/content/texts.ts; the others are files with the same name in src/content/). {Words in brackets} are filled in by the app; the third column shows the finished sentence.
 
 ## The name of the app, and what stands under it when you install it
 
@@ -59,11 +59,11 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.today.minute` | One minute after an insult |  |
 | `T.today.minuteBelow` | Nothing to type. |  |
 | `T.today.carryOn` | Carry on: {exercise} | Carry on: A truer sentence about me |
-| `T.today.openText` | You stopped at part {part} of {parts}. Everything you wrote is saved. | You stopped at part 2 of 7. Everything you wrote is saved. |
+| `T.today.openText` | You stopped at screen {part} of {parts}. Everything you wrote is saved. | You stopped at screen 2 of 7. Everything you wrote is saved. |
 | `T.today.openEnd` | Save it as it is |  |
 | `T.today.tonight` | Ten minutes tonight, at {time} | Ten minutes tonight, at 4:05 |
-| `T.today.tonightTap` | They came back. Later, at {time}. | They came back. Later, at 4:05. |
-| `T.today.tonightTapped` | All right. They have their time at {time}. | All right. They have their time at 4:05. |
+| `T.today.tonightTap` | The words came back. Later, at {time}. | The words came back. Later, at 4:05. |
+| `T.today.tonightTapped` | All right. The words have their time at {time}. | All right. The words have their time at 4:05. |
 | `T.today.tonightStart` | Start my ten minutes |  |
 | `T.today.backToToday` | Back to Today |  |
 | `T.today.reasons` | Read my reasons |  |
@@ -71,7 +71,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.today.questions` | Today's questions |  |
 | `T.today.questionsTime` | About one minute |  |
 | `T.today.questionsStart` | Start |  |
-| `T.today.questionsLater` | Later |  |
+| `T.today.questionsLater` | Not today |  |
 | `T.today.questionsNow` | Answer today's questions now |  |
 | `T.today.check` | A week ago you worked on an old insult. Two quick questions about it? |  |
 | `T.today.checkAnswer` | Answer |  |
@@ -85,6 +85,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.today.withNext` | With the next insult on your list |  |
 | `T.today.addFirst` | Add an old insult to your list |  |
 | `T.today.orMonth` | Or: {exercise} · {time} | Or: A truer sentence about me · 4:05 |
+| `T.today.monthSkip` | Not this time |  |
 | `T.today.ready` | Get ready for next time |  |
 | `T.today.another` | Another one |  |
 | `T.today.short` | Tired or upset? Something short. |  |
@@ -99,7 +100,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | Where in the code | On screen | With real values |
 |---|---|---|
 | `T.questions.title` | Today's questions |  |
-| `T.questions.later` | Later |  |
+| `T.questions.later` | Not today |  |
 | `T.questions.next` | Next |  |
 | `T.questions.addLine` | Add one line |  |
 | `T.questions.saved` | Saved. |  |
@@ -155,6 +156,8 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.exercise.earlierNone` | You have not done this exercise yet. |  |
 | `T.exercise.notesLabel` | My notes on this exercise |  |
 | `T.exercise.notesHint` | Saved as you type. |  |
+| `T.exercise.notesChange` | Change my notes |  |
+| `T.exercise.notesWrite` | Write a note |  |
 
 ## On the first page of one exercise, under "What you will do"
 
@@ -170,7 +173,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.stepNames.timer` | Follow along for a little while |  |
 | `T.stepNames.sort` | Sort what you wrote |  |
 | `T.stepNames.talk` | Let two voices talk |  |
-| `T.stepNames.views` | Write one thing for each person |  |
+| `T.stepNames.views` | Write a few short answers |  |
 | `T.stepNames.plan` | Make a small plan |  |
 | `T.stepNames.outside` | Do something in real life |  |
 | `T.stepNames.earlier` | Read what you wrote before |  |
@@ -184,7 +187,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 
 | Where in the code | On screen | With real values |
 |---|---|---|
-| `T.play.progress` | Part {part} of {parts} | Part 2 of 7 |
+| `T.play.progress` | Screen {part} of {parts} | Screen 2 of 7 |
 | `T.play.stop` | Stop for now |  |
 | `T.play.back` | Back |  |
 | `T.play.next` | Next |  |
@@ -338,12 +341,12 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.ladder.rungs[2]` | Two of your words, in an order you do not know |  |
 | `T.ladder.rungs[3]` | Two minutes instead of one |  |
 | `T.ladder.rungs[4]` | Read the word aloud once before the minute begins |  |
-| `T.ladder.lastTwo` | Last two times on this rung, the hurt was {a} and {b}. | Last two times on this rung, the hurt was 2 and 3. |
-| `T.ladder.lastOne` | Last time on this rung, the hurt was {a}. | Last time on this rung, the hurt was 2. |
-| `T.ladder.goUp` | Go up one rung? |  |
-| `T.ladder.up` | Go up one rung |  |
-| `T.ladder.stay` | Stay on this rung |  |
-| `T.ladder.down` | Go down one rung |  |
+| `T.ladder.lastTwo` | Last two times on this level, the hurt was {a} and {b}. | Last two times on this level, the hurt was 2 and 3. |
+| `T.ladder.lastOne` | Last time on this level, the hurt was {a}. | Last time on this level, the hurt was 2. |
+| `T.ladder.goUp` | Go up one level? |  |
+| `T.ladder.up` | Go up one level |  |
+| `T.ladder.stay` | Stay on this level |  |
+| `T.ladder.down` | Go down one level |  |
 | `T.ladder.word` | The word |  |
 | `T.ladder.weight` | How much would it hurt? |  |
 | `T.ladder.add` | Add another word |  |
@@ -383,7 +386,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.insults.before` | Before |  |
 | `T.insults.after` | After |  |
 | `T.insults.cells` | In each cell: how much it hurt · how true it felt. |  |
-| `T.insults.startWay` | Start a way |  |
+| `T.insults.startWay` | Choose a way |  |
 | `T.insults.carryOn` | Carry on with the way |  |
 | `T.insults.stopWay` | Stop this way |  |
 | `T.insults.check` | Two questions now |  |
@@ -399,7 +402,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.insults.notes` | My notes about this list |  |
 | `T.insults.empty` | No old insults yet. Add one in a few words: who, and about when. |  |
 | `T.insults.heavy` | This one is heavy. You can start with it, or choose a lighter one first. |  |
-| `T.insults.already` | You already have one on its way. That is fine; the two questions after seven days then say less about each way. |  |
+| `T.insults.already` | You are already working on one. That is fine; then the two questions after seven days tell you less about each way. |  |
 | `T.insults.back` | My old insults |  |
 | `T.insults.gone` | This insult is no longer on your list. |  |
 
@@ -421,11 +424,9 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | Where in the code | On screen | With real values |
 |---|---|---|
 | `T.check.title` | Two quick questions |  |
-| `T.check.answer` | Answer |  |
 | `T.check.notNow` | Not now |  |
-| `T.check.skip` | Skip this one |  |
 | `T.check.whatNext` | What next for this insult? |  |
-| `T.check.whatNextBelow` | If the old sentence still feels true, the picture work may help. |  |
+| `T.check.whatNextBelow` | If the old sentence still feels true, an exercise with the younger me may help. |  |
 | `T.check.done` | Done for now |  |
 | `T.check.pictures` | 10 minutes |  |
 | `T.check.gentle` | Help the younger me, gentler and shorter |  |
@@ -450,7 +451,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | Where in the code | On screen | With real values |
 |---|---|---|
 | `T.why.title` | Why words get in |  |
-| `T.why.read` | Read |  |
+| `T.why.read` | Last read |  |
 | `T.why.back` | Why words get in |  |
 
 ## Covered words
@@ -487,6 +488,9 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.entry.cancel` | Cancel |  |
 | `T.entry.again` | Do this exercise again |  |
 | `T.entry.gone` | This entry does not exist any more. |  |
+| `T.entry.changeNote` | Change the note |  |
+| `T.entry.addNote` | Add a note |  |
+| `T.entry.noteDone` | Done |  |
 
 ## My changes
 
@@ -511,7 +515,6 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.changes.signs` | Your signs of change |  |
 | `T.changes.noticed.one` | Noticed on 1 day |  |
 | `T.changes.noticed.other` | Noticed on {n} days | Noticed on 3 days |
-| `T.changes.notTapped` | Not tapped in these two weeks |  |
 | `T.changes.daily` | Your daily question |  |
 | `T.changes.dailyBelow` | How much other people's words decided how you saw yourself, 0 to 10. |  |
 | `T.changes.kept` | Sentences you kept |  |
@@ -550,7 +553,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.first.skip` | Skip |  |
 | `T.first.s1Title` | Just Words |  |
 | `T.first.s1[0]` | This app is for the moments when someone's words hurt you, today or long ago. |  |
-| `T.first.s1[1]` | Words will still sting sometimes. The aim is that they hurt less, stay shorter, and do not make you doubt yourself. A sting is not a failure. |  |
+| `T.first.s1[1]` | Words will still sting sometimes. The aim is that they hurt less, pass sooner, and do not make you doubt yourself. A sting is not a failure. |  |
 | `T.first.s2Title` | About you |  |
 | `T.first.s2` | This is optional, and it stays on this device. |  |
 | `T.first.nameHint` | Some exercises speak to you by name. |  |
@@ -564,7 +567,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.first.s5` | Every evening the app asks how much other people's words decided how you saw yourself that day. Over the weeks, the answers show what changes. |  |
 | `T.first.s5Go` | Answer |  |
 | `T.first.s6Title` | You are ready |  |
-| `T.first.s6` | Today shows what you can do next. Do as much or as little as you like. Nothing is ever counted as missing. |  |
+| `T.first.s6` | The Today page shows what you can do next. Do as much or as little as you like. Nothing is ever counted as missing. |  |
 | `T.first.s6Go` | Go to Today |  |
 
 ## Settings
@@ -587,7 +590,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.settings.firstName` | Your first name |  |
 | `T.settings.firstNameHint` | Some exercises speak to you by name. |  |
 | `T.settings.evening` | Evening starts at |  |
-| `T.settings.eveningHint` | From this time, Today shows today's questions. |  |
+| `T.settings.eveningHint` | From this time, the Today page shows today's questions. |  |
 | `T.settings.covered` | Words I keep covered |  |
 | `T.settings.coveredText` | These words are covered everywhere except where you work with them. Tap a bar to see the word. |  |
 | `T.settings.stopCover` | Stop covering this word |  |
@@ -641,6 +644,8 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `T.load.replaced` | Everything was replaced with the backup. |  |
 | `T.load.notBackup` | This file is not a backup from {app}. Nothing was changed. | This file is not a backup from Just Words. Nothing was changed. |
 | `T.load.newer` | This backup comes from a newer version of the app. Update the app first. Nothing was changed. |  |
+| `T.load.leftOut.one` | One item in this backup cannot be read. It would be left out. |  |
+| `T.load.leftOut.other` | {n} items in this backup cannot be read. They would be left out. | 3 items in this backup cannot be read. They would be left out. |
 
 ## Notes for the next version
 
@@ -716,7 +721,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `measures.hurt.name` | How much it hurt | How much it hurt: 7 before, 4 after. |
 | `measures.belief.ask` | How much do you believe them right now? |  |
 | `measures.belief.below` | Not what you know, but how true it feels. |  |
-| `measures.belief.low` | 0 = not a word |  |
+| `measures.belief.low` | 0 = not at all |  |
 | `measures.belief.high` | 10 = completely |  |
 | `measures.belief.name` | How true it felt | How true it felt: 7 before, 4 after. |
 | `measures.daily-words.ask` | How much did other people's words decide how you saw yourself today? |  |
@@ -779,7 +784,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.how-many-noticed.forms[0].steps[1].ask[1]` | Who else did something clumsy that day? Do you remember? |  |
 | `exercises.how-many-noticed.forms[0].steps[1].ask[2]` | What did you notice about the others yesterday? |  |
 | `exercises.how-many-noticed.forms[0].steps[2].ask` | Wait a quarter of an hour, then come back. |  |
-| `exercises.how-many-noticed.forms[0].steps[2].hint` | Today will offer to carry on. |  |
+| `exercises.how-many-noticed.forms[0].steps[2].hint` | The Today page will offer to carry on. |  |
 | `exercises.how-many-noticed.forms[0].steps[3].ask` | Guess again. |  |
 | `exercises.how-many-noticed.forms[0].steps[3].fields[0].label` | How many noticed it? |  |
 | `exercises.how-many-noticed.forms[0].steps[3].fields[1].label` | How many will remember it tomorrow? |  |
@@ -809,8 +814,8 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.ten-minutes-tonight.forms[0].steps[0].fields[0].label` | At what time this evening? |  |
 | `exercises.ten-minutes-tonight.forms[0].steps[0].fields[0].example` | 20:00 | (grey text inside the empty field) |
 | `exercises.ten-minutes-tonight.forms[0].steps[0].fields[1].label` | Where? Not in your bed. |  |
-| `exercises.ten-minutes-tonight.forms[0].steps[1].text[0]` | Each time the words come before then: open the app, tap the button on Today, say inside "later, at {time}", and go back to what you were doing. |  |
-| `exercises.ten-minutes-tonight.forms[0].steps[1].empty[0]` | Each time the words come before then: open the app, tap the button on Today, say inside "later", and go back to what you were doing. | (when a bracket is empty) |
+| `exercises.ten-minutes-tonight.forms[0].steps[1].text[0]` | Each time the words come before then: open the app, tap the button on Today, say silently "later, at {time}", and go back to what you were doing. |  |
+| `exercises.ten-minutes-tonight.forms[0].steps[1].empty[0]` | Each time the words come before then: open the app, tap the button on Today, say silently "later", and go back to what you were doing. | (when a bracket is empty) |
 | `exercises.ten-minutes-tonight.forms[1].title` | My ten minutes |  |
 | `exercises.ten-minutes-tonight.forms[1].time` | 10 minutes |  |
 | `exercises.ten-minutes-tonight.forms[1].steps[0].ask` | How do you want to use your ten minutes? |  |
@@ -833,7 +838,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.find-the-sentence.why[0]` | An old insult often leaves a sentence about yourself, like "I am …" or "People will …". It goes on working long after the scene is over. Once you have found it, you can weigh it, in "A truer sentence about me". |  |
 | `exercises.find-the-sentence.good[0]` | The sentence is often not the word that was said. It can feel embarrassingly simple. | (Good to know) |
 | `exercises.find-the-sentence.good[1]` | If it suddenly feels completely true, you have found it. Feeling true does not make it true. | (Good to know) |
-| `exercises.find-the-sentence.good[2]` | If your answer is about the other person ("That was rude"), ask question 3 once more. | (Good to know) |
+| `exercises.find-the-sentence.good[2]` | If your answer is about the other person ("That was rude"), ask once more: what would it say about you? | (Good to know) |
 | `exercises.find-the-sentence.steps[0].text[0]` | Let the scene come back for a moment. You do not have to go into it. A few seconds are enough. |  |
 | `exercises.find-the-sentence.steps[1].ask[0]` | What is the worst thing about it for you? | (the app shows a different one each time) |
 | `exercises.find-the-sentence.steps[1].ask[1]` | Which part of it hurt most? |  |
@@ -866,7 +871,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.why-did-they-say-it.good[2]` | Stop after six minutes, so that this person does not get your whole evening. | (Good to know) |
 | `exercises.why-did-they-say-it.steps[0].ask` | What do you know about that moment? |  |
 | `exercises.why-did-they-say-it.steps[0].fields[0].label` | Who was there, listening? |  |
-| `exercises.why-did-they-say-it.steps[0].fields[1].label` | What had happened to them just before, as far as you know? |  |
+| `exercises.why-did-they-say-it.steps[0].fields[1].label` | What had happened to the other person just before, as far as you know? |  |
 | `exercises.why-did-they-say-it.steps[1].ask` | What did saying it perhaps give them? Tap all that might fit. |  |
 | `exercises.why-did-they-say-it.steps[1].options[0]` | A moment of standing above someone |  |
 | `exercises.why-did-they-say-it.steps[1].options[1]` | Laughter from the others |  |
@@ -897,7 +902,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.whose-voice.good[1]` | Do not force an answer. "Nobody" is also an answer, and one answer is never the only one. | (Good to know) |
 | `exercises.whose-voice.good[2]` | The aim is to hear. Nobody has to be found guilty. | (Good to know) |
 | `exercises.whose-voice.steps[0].ask[0]` | Read the sentence silently. How does it sound? Tap what fits. | (the app shows a different one each time) |
-| `exercises.whose-voice.steps[0].ask[1]` | Say it inside, the way it says itself. What is its tone? Tap what fits. |  |
+| `exercises.whose-voice.steps[0].ask[1]` | Say it silently, the way you usually hear it. What is its tone? Tap what fits. |  |
 | `exercises.whose-voice.steps[0].ask[2]` | If this sentence had a voice, what would it be like? Tap what fits. |  |
 | `exercises.whose-voice.steps[0].fields[0].label` | In which language does it speak? |  |
 | `exercises.whose-voice.steps[0].options[0]` | High |  |
@@ -954,7 +959,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.what-i-noticed.steps[3].ask` | Write it as a plain sentence, and finish the thought. |  |
 | `exercises.what-i-noticed.steps[3].fields[0].label` | I saw that … |  |
 | `exercises.what-i-noticed.steps[3].fields[0].keep` | What I noticed | (label on My own words) |
-| `exercises.what-i-noticed.steps[3].fields[1].label` | From this it follows that … |  |
+| `exercises.what-i-noticed.steps[3].fields[1].label` | This means that … |  |
 | `exercises.what-i-noticed.steps[4].ask` | Say both sentences aloud, twice. How much do you believe them today? |  |
 | `exercises.what-i-noticed.steps[4].low` | 0 = not at all |  |
 | `exercises.what-i-noticed.steps[4].high` | 10 = completely |  |
@@ -1033,12 +1038,12 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.felt-before-small.steps[3].options[1]` | Very tense. A few long breaths out first. |  |
 | `exercises.felt-before-small.steps[3].options[2]` | Too much. Stop for today. |  |
 | `exercises.felt-before-small.steps[4].ask` | Long breaths out. |  |
-| `exercises.felt-before-small.steps[5].ask` | Let the feeling write, without stopping: "I am the {feeling}, and I …" |  |
+| `exercises.felt-before-small.steps[5].ask` | Let the feeling write, without stopping. {feeling} says: "I …" |  |
 | `exercises.felt-before-small.steps[5].empty` | Let the feeling write, without stopping: "I am this feeling, and I …" | (when a bracket is empty) |
 | `exercises.felt-before-small.steps[5].hint` | Nobody reads this. Write fast; full stops are not needed. |  |
 | `exercises.felt-before-small.steps[6].ask` | One line: "Under the doubt there was …" |  |
 | `exercises.felt-before-small.steps[6].keep` | Under the doubt | (label on My own words) |
-| `exercises.felt-before-small.steps[7].ask` | With whom else do you do the same with this feeling? |  |
+| `exercises.felt-before-small.steps[7].ask` | With whom else do you put this feeling aside? |  |
 | `exercises.felt-before-small.steps[8].ask` | Does this remind you of an older insult? Then you can put it on your list. |  |
 
 ## Exercise: Why did this word stay with me? (Going deeper, about 8 minutes)
@@ -1116,9 +1121,9 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.through-their-eyes.steps[0].options[3]` | From somewhere else |  |
 | `exercises.through-their-eyes.steps[1].ask` | What does this look say? One sentence. |  |
 | `exercises.through-their-eyes.steps[2].ask[0]` | Now you are the one who looks. Choose a person or a thing that you value. Write three exact details about them or it. | (the app shows a different one each time) |
-| `exercises.through-their-eyes.steps[2].ask[1]` | Now you are the one who looks. Choose a person or a thing that you value. What is this person busy with right now? Write three details. |  |
-| `exercises.through-their-eyes.steps[2].ask[2]` | Now you are the one who looks. Choose a person or a thing that you value. What would you like to ask this person? Write three questions. |  |
-| `exercises.through-their-eyes.steps[3].text[0]` | When the watcher comes back, say inside: "Yes, you too." Then go back to your details. |  |
+| `exercises.through-their-eyes.steps[2].ask[1]` | Now you are the one who looks. Choose a person that you value. What is this person busy with right now? Write three details. |  |
+| `exercises.through-their-eyes.steps[2].ask[2]` | Now you are the one who looks. Choose a person that you value. What would you like to ask this person? Write three questions. |  |
+| `exercises.through-their-eyes.steps[3].text[0]` | When the watcher comes back, say silently: "Yes, you are here too." Then go back to your details. |  |
 | `exercises.through-their-eyes.steps[4].ask` | Next time you are among people, find out one thing about one person. |  |
 | `exercises.through-their-eyes.steps[4].fields[0].label` | About whom? |  |
 | `exercises.through-their-eyes.steps[4].fields[1].label` | What would you like to find out? |  |
@@ -1131,32 +1136,32 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.truer-sentence.line` | Weigh the old sentence against what you know today, and write a truer one. |  |
 | `exercises.truer-sentence.aim` | To make the sentence an old insult left behind fit what you know today. |  |
 | `exercises.truer-sentence.time` | 5 to 10 minutes |  |
-| `exercises.truer-sentence.why[0]` | A sentence from long ago can feel true even when your head knows better. When people weighed such a sentence, what spoke for it then and what speaks against it now, it felt less true, and a week later it still did. The new sentence does not have to be nice, only true. |  |
+| `exercises.truer-sentence.why[0]` | A sentence from long ago can feel true even when your head knows better. When people weighed such a sentence, what made it seem true then and what argues against it now, it felt less true, and a week later it still did. The new sentence does not have to be nice, only true. |  |
 | `exercises.truer-sentence.good[0]` | Write only what you really believe. A weak sentence that is true is better than a strong one that sounds false. | (Good to know) |
 | `exercises.truer-sentence.good[1]` | If the page turns into a quarrel with yourself, stop, and write one single line next time. | (Good to know) |
 | `exercises.truer-sentence.good[2]` | After the last part, read the new sentence again on a few days. You find it in My own words. | (Good to know) |
 | `exercises.truer-sentence.forms[0].title` | In three parts |  |
 | `exercises.truer-sentence.forms[0].time` | about 7 minutes each |  |
-| `exercises.truer-sentence.forms[0].parts[0][0].text[0]` | Tonight you write one thing that spoke for this sentence then, and what you know today that answers it. Both on the same evening, so that you do not go to bed with only the accusation. |  |
+| `exercises.truer-sentence.forms[0].parts[0][0].text[0]` | Tonight you write one thing that made this sentence seem true then, and what you know today that answers it. Both on the same evening, so that you do not go to bed with only the accusation. |  |
 | `exercises.truer-sentence.forms[0].parts[0][1].ask` | Then, and today. |  |
-| `exercises.truer-sentence.forms[0].parts[0][1].fields[0].label` | What spoke for it then? One thing. |  |
+| `exercises.truer-sentence.forms[0].parts[0][1].fields[0].label` | What made it seem true then? One thing. |  |
 | `exercises.truer-sentence.forms[0].parts[0][1].fields[0].hint` | How old were you? What did you know? On whom did you depend? |  |
 | `exercises.truer-sentence.forms[0].parts[0][1].fields[1].label` | What do you know today that answers it? |  |
 | `exercises.truer-sentence.forms[0].parts[0][1].fields[1].hint` | Would you judge another person of that age for this? |  |
-| `exercises.truer-sentence.forms[0].parts[1][0].text[0]` | One more thing that spoke for the sentence then, and its answer from today. |  |
+| `exercises.truer-sentence.forms[0].parts[1][0].text[0]` | One more thing that made the sentence seem true then, and its answer from today. |  |
 | `exercises.truer-sentence.forms[0].parts[1][1].ask` | Then, and today. |  |
-| `exercises.truer-sentence.forms[0].parts[1][1].fields[0].label` | What else spoke for it then? |  |
+| `exercises.truer-sentence.forms[0].parts[1][1].fields[0].label` | What else made it seem true then? |  |
 | `exercises.truer-sentence.forms[0].parts[1][1].fields[1].label` | What do you know today that answers it? |  |
 | `exercises.truer-sentence.forms[0].parts[1][1].fields[1].hint` | Who has seen you differently, before or since? |  |
 | `exercises.truer-sentence.forms[0].parts[1][2].ask` | One more, if there is one. |  |
-| `exercises.truer-sentence.forms[0].parts[1][2].fields[0].label` | What else spoke for it then? |  |
+| `exercises.truer-sentence.forms[0].parts[1][2].fields[0].label` | What else made it seem true then? |  |
 | `exercises.truer-sentence.forms[0].parts[1][2].fields[1].label` | What do you know today that answers it? |  |
-| `exercises.truer-sentence.forms[0].parts[2][0].ask` | Is there one more thing that spoke for it then? Only if there is. |  |
-| `exercises.truer-sentence.forms[0].parts[2][0].fields[0].label` | What spoke for it then? |  |
+| `exercises.truer-sentence.forms[0].parts[2][0].ask` | Is there one more thing that made it seem true then? Only if there is. |  |
+| `exercises.truer-sentence.forms[0].parts[2][0].fields[0].label` | What made it seem true then? |  |
 | `exercises.truer-sentence.forms[0].parts[2][0].fields[1].label` | What do you know today that answers it? |  |
 | `exercises.truer-sentence.forms[0].parts[2][1].ask` | How else can that day be explained? |  |
 | `exercises.truer-sentence.forms[0].parts[2][1].hint` | What does it say about the one who said it? What was going on around you? |  |
-| `exercises.truer-sentence.forms[0].parts[2][2].ask` | Now write the sentence anew, so that it fits what is on the page. It does not have to be nice, only true. |  |
+| `exercises.truer-sentence.forms[0].parts[2][2].ask` | Now write a new sentence, so that it fits what is on the page. It does not have to be nice, only true. |  |
 | `exercises.truer-sentence.forms[0].parts[2][2].example` | I was fourteen and alone, and there were three of them. | (grey text inside the empty field) |
 | `exercises.truer-sentence.forms[0].parts[2][2].keep` | Your truer sentence | (label on My own words) |
 | `exercises.truer-sentence.forms[0].parts[2][3].ask` | How true does your new sentence feel right now? |  |
@@ -1166,20 +1171,20 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.truer-sentence.forms[1].time` | 20 to 30 minutes |  |
 | `exercises.truer-sentence.forms[1].steps[0].text[0]` | Take your time. Write only what you really believe. |  |
 | `exercises.truer-sentence.forms[1].steps[1].ask` | Then, and today. |  |
-| `exercises.truer-sentence.forms[1].steps[1].fields[0].label` | What spoke for it then? One thing. |  |
+| `exercises.truer-sentence.forms[1].steps[1].fields[0].label` | What made it seem true then? One thing. |  |
 | `exercises.truer-sentence.forms[1].steps[1].fields[0].hint` | How old were you? What did you know? On whom did you depend? |  |
 | `exercises.truer-sentence.forms[1].steps[1].fields[1].label` | What do you know today that answers it? |  |
 | `exercises.truer-sentence.forms[1].steps[1].fields[1].hint` | Would you judge another person of that age for this? |  |
 | `exercises.truer-sentence.forms[1].steps[2].ask` | Then, and today. |  |
-| `exercises.truer-sentence.forms[1].steps[2].fields[0].label` | What else spoke for it then? |  |
+| `exercises.truer-sentence.forms[1].steps[2].fields[0].label` | What else made it seem true then? |  |
 | `exercises.truer-sentence.forms[1].steps[2].fields[1].label` | What do you know today that answers it? |  |
 | `exercises.truer-sentence.forms[1].steps[2].fields[1].hint` | Who has seen you differently, before or since? |  |
 | `exercises.truer-sentence.forms[1].steps[3].ask` | One more, if there is one. |  |
-| `exercises.truer-sentence.forms[1].steps[3].fields[0].label` | What else spoke for it then? |  |
+| `exercises.truer-sentence.forms[1].steps[3].fields[0].label` | What else made it seem true then? |  |
 | `exercises.truer-sentence.forms[1].steps[3].fields[1].label` | What do you know today that answers it? |  |
 | `exercises.truer-sentence.forms[1].steps[4].ask` | How else can that day be explained? |  |
 | `exercises.truer-sentence.forms[1].steps[4].hint` | What does it say about the one who said it? What was going on around you? |  |
-| `exercises.truer-sentence.forms[1].steps[5].ask` | Now write the sentence anew, so that it fits what is on the page. It does not have to be nice, only true. |  |
+| `exercises.truer-sentence.forms[1].steps[5].ask` | Now write a new sentence, so that it fits what is on the page. It does not have to be nice, only true. |  |
 | `exercises.truer-sentence.forms[1].steps[5].example` | I was fourteen and alone, and there were three of them. | (grey text inside the empty field) |
 | `exercises.truer-sentence.forms[1].steps[5].keep` | Your truer sentence | (label on My own words) |
 | `exercises.truer-sentence.forms[1].steps[6].ask` | How true does your new sentence feel right now? |  |
@@ -1191,7 +1196,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.truer-sentence.forms[2].steps[0].ask[1]` | Which part of this is a fact, and which part is a fear? |  |
 | `exercises.truer-sentence.forms[2].steps[0].ask[2]` | What would a fair person who saw it say? |  |
 | `exercises.truer-sentence.forms[2].steps[0].ask[3]` | How will you see this in a year? |  |
-| `exercises.truer-sentence.forms[2].steps[1].ask` | What speaks for a kinder way of seeing it? |  |
+| `exercises.truer-sentence.forms[2].steps[1].ask` | What supports a kinder way of seeing it? |  |
 | `exercises.truer-sentence.forms[2].steps[2].ask` | Write one sentence that fits better. |  |
 | `exercises.truer-sentence.forms[2].steps[2].keep` | A sentence that fits better | (label on My own words) |
 
@@ -1353,11 +1358,11 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.see-it-again.forms[0].steps[2].jump` | Go straight to the third round |  |
 | `exercises.see-it-again.forms[0].steps[3].title` | Second round: from the side of the room. |  |
 | `exercises.see-it-again.forms[0].steps[3].say[0]` | You stand at the wall. Nobody sees you. |  |
-| `exercises.see-it-again.forms[0].steps[3].say[1]` | Say your name for the younger you, or "he" or "she". |  |
+| `exercises.see-it-again.forms[0].steps[3].say[1]` | Talk about the younger you by your name, or as "he" or "she". |  |
 | `exercises.see-it-again.forms[0].steps[3].say[2]` | What is in the other person's face? |  |
 | `exercises.see-it-again.forms[0].steps[3].say[3]` | What is the younger you trying to do right? |  |
 | `exercises.see-it-again.forms[0].steps[4].title` | Third round: you come in. |  |
-| `exercises.see-it-again.forms[0].steps[4].say[0]` | You are that age again. Just before the worst moment, the door opens, and you come in as you are today. |  |
+| `exercises.see-it-again.forms[0].steps[4].say[0]` | Go back into the scene. Just before the worst moment, the door opens, and you come in as you are today. |  |
 | `exercises.see-it-again.forms[0].steps[4].say[1]` | What do you do? What do you say to the one who insulted you? Say it aloud. |  |
 | `exercises.see-it-again.forms[0].steps[4].say[2]` | Now turn to the younger you. What did you need back then? Give it. |  |
 | `exercises.see-it-again.forms[0].steps[4].say[3]` | Ask: "Is there anything else you need?" Go on until the answer is no. |  |
@@ -1378,11 +1383,11 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.see-it-again.forms[1].steps[2].jump` | Go straight to the third round |  |
 | `exercises.see-it-again.forms[1].steps[3].title` | Second round: from the side of the room. |  |
 | `exercises.see-it-again.forms[1].steps[3].say[0]` | You stand at the wall. Nobody sees you. |  |
-| `exercises.see-it-again.forms[1].steps[3].say[1]` | Say your name for the younger you, or "he" or "she". |  |
+| `exercises.see-it-again.forms[1].steps[3].say[1]` | Talk about the younger you by your name, or as "he" or "she". |  |
 | `exercises.see-it-again.forms[1].steps[3].say[2]` | What is in the other person's face? |  |
 | `exercises.see-it-again.forms[1].steps[3].say[3]` | What is the younger you trying to do right? |  |
 | `exercises.see-it-again.forms[1].steps[4].title` | Third round: you come in. |  |
-| `exercises.see-it-again.forms[1].steps[4].say[0]` | You are that age again. Just before the worst moment, the door opens, and you come in as you are today. |  |
+| `exercises.see-it-again.forms[1].steps[4].say[0]` | Go back into the scene. Just before the worst moment, the door opens, and you come in as you are today. |  |
 | `exercises.see-it-again.forms[1].steps[4].say[1]` | What do you do? What do you say to the one who insulted you? Say it aloud. |  |
 | `exercises.see-it-again.forms[1].steps[4].say[2]` | Now turn to the younger you. What did you need back then? Give it. |  |
 | `exercises.see-it-again.forms[1].steps[4].say[3]` | Ask: "Is there anything else you need?" Go on until the answer is no. |  |
@@ -1399,7 +1404,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.help-the-younger-me.line` | Stop the scene just before the worst moment, come in as you are today, and give the younger you what was missing. |  |
 | `exercises.help-the-younger-me.aim` | To bring help into an old scene, without going through it again. |  |
 | `exercises.help-the-younger-me.time` | about 8 minutes |  |
-| `exercises.help-the-younger-me.why[0]` | In picture work, the moment that can change the feeling is when you come in as you are today. Here you begin with that moment, so it is gentler and shorter than "See it again, then help the younger me". |  |
+| `exercises.help-the-younger-me.why[0]` | In exercises with the younger me, the moment that can change the feeling is when you come in as you are today. Here you begin with that moment, so it is gentler and shorter than "See it again, then help the younger me". |  |
 | `exercises.help-the-younger-me.good[0]` | Once can be enough for one memory. After seven days the app asks the two questions again. | (Good to know) |
 | `exercises.help-the-younger-me.good[1]` | If you do not know what to say, take the younger you by the hand and leave. Or borrow your sentence from "A friend defends me". | (Good to know) |
 | `exercises.help-the-younger-me.good[2]` | Do not plan how the other person reacts. Let it come by itself. | (Good to know) |
@@ -1590,7 +1595,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.how-did-it-happen.aim` | To make the event smaller and more exact, so that it stops going round in your head. |  |
 | `exercises.how-did-it-happen.time` | 7 to 10 minutes |  |
 | `exercises.how-did-it-happen.why[0]` | Asking "why me?" or "what does this say about me?" has no end, and going round in it makes the hurt last longer. Asking "how did it happen?" keeps you close to the facts: this Tuesday, this staircase, and no longer "always". In one study, this helped people go over things less than relaxation did, most of all when it had become a habit. |  |
-| `exercises.how-did-it-happen.good[0]` | If a "why me?" comes up, write it in the last field, and go back to "how". | (Good to know) |
+| `exercises.how-did-it-happen.good[0]` | If a "why me?" comes up, there is a place for it near the end. Go back to "how". | (Good to know) |
 | `exercises.how-did-it-happen.good[1]` | If it turns into a trial in which you look for your own fault, do only the first part. | (Good to know) |
 | `exercises.how-did-it-happen.good[2]` | It works best when you use it often. | (Good to know) |
 | `exercises.how-did-it-happen.steps[0].ask` | Like a camera: what happened? |  |
@@ -1621,8 +1626,8 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.old-insult-comes-to-mind.good[0]` | The aim is a good evening with the insult in the room, not an evening without it. | (Good to know) |
 | `exercises.old-insult-comes-to-mind.good[1]` | If you start asking why it has come again, "How did it happen?" or "Ten minutes tonight, not all day" are made for that. | (Good to know) |
 | `exercises.old-insult-comes-to-mind.good[2]` | You can always choose to work on it another evening. | (Good to know) |
-| `exercises.old-insult-comes-to-mind.steps[0].text[0]` | Notice it, and say inside: "An old one is here." |  |
-| `exercises.old-insult-comes-to-mind.steps[1].text[0]` | Say this short greeting inside. Do not go into it. |  |
+| `exercises.old-insult-comes-to-mind.steps[0].text[0]` | Notice it, and say silently: "An old one is here." |  |
+| `exercises.old-insult-comes-to-mind.steps[1].text[0]` | Say this short greeting silently. Do not go into it. |  |
 | `exercises.old-insult-comes-to-mind.steps[1].text[1][0]` | "Yes, that's there." | (the app shows a different one each time) |
 | `exercises.old-insult-comes-to-mind.steps[1].text[1][1]` | "Ah, it's you." |  |
 | `exercises.old-insult-comes-to-mind.steps[1].text[1][2]` | "I see you. You can sit there." |  |
@@ -1636,14 +1641,14 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.old-insult-comes-to-mind.steps[4].ask` | What would you like to do with it now? |  |
 | `exercises.old-insult-comes-to-mind.steps[4].options[0]` | Work on it now |  |
 | `exercises.old-insult-comes-to-mind.steps[4].options[1]` | Put it on my list for another evening |  |
-| `exercises.old-insult-comes-to-mind.steps[4].options[2]` | Leave it on its chair, and go back to my evening |  |
+| `exercises.old-insult-comes-to-mind.steps[4].options[2]` | Leave it where it is, and go back to my evening |  |
 
 ## Exercise: A few quiet minutes before I go out (Body and breath, 5 to 12 minutes)
 
 | Where in the code | On screen | With real values |
 |---|---|---|
 | `exercises.quiet-minutes.title` | A few quiet minutes before I go out |  |
-| `exercises.quiet-minutes.line` | Follow your breath for a few minutes before you go where a remark may fall. |  |
+| `exercises.quiet-minutes.line` | Follow your breath for a few minutes before you go where someone may make a remark. |  |
 | `exercises.quiet-minutes.aim` | To be a little quieter inside before you go out. |  |
 | `exercises.quiet-minutes.time` | 5 to 12 minutes |  |
 | `exercises.quiet-minutes.why[0]` | In one study, people who had paid attention to their breath for twelve minutes were hurt just as much when they were left out afterwards. But five minutes later, very few of them were still troubled. So a remark may hurt the same, and pass sooner. |  |
@@ -1678,8 +1683,8 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.long-breath-out.steps[1].say[0]` | Feel your feet on the floor. |  |
 | `exercises.long-breath-out.steps[1].say[1]` | One quiet breath in, and one long breath out, with your mouth closed. Nobody sees it. |  |
 | `exercises.long-breath-out.steps[1].say[2]` | Look at one thing in the room. |  |
-| `exercises.long-breath-out.steps[1].say[3]` | Your line for during, inside: "{during line}". |  |
-| `exercises.long-breath-out.steps[1].say[3].empty` | If you have a short line for moments like this, say it inside. |  |
+| `exercises.long-breath-out.steps[1].say[3]` | Say your line for during silently: "{during line}" |  |
+| `exercises.long-breath-out.steps[1].say[3].empty` | If you have a short line for moments like this, say it silently. |  |
 | `exercises.long-breath-out.steps[1].say[4]` | Now choose: your sentence, silence, or leave. |  |
 
 ## Exercise: Where do I feel it in my body? (Body and breath, 10 to 15 minutes)
@@ -1709,7 +1714,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.in-my-body.steps[4].say[0]` | Your word: {feeling word}. |  |
 | `exercises.in-my-body.steps[4].say[0].empty` | Think of your word. |  |
 | `exercises.in-my-body.steps[4].say[1]` | Go back and forth between the word and the feeling. Does it fit? If not, let another word come. |  |
-| `exercises.in-my-body.steps[5].ask` | Now ask: "What is it in all this that feels so {feeling word}?" Wait. Then write what comes. |  |
+| `exercises.in-my-body.steps[5].ask` | Now ask: "What is it in all this that feels '{feeling word}'?" Wait. Then write what comes. |  |
 | `exercises.in-my-body.steps[5].empty` | Now ask: "What is it in all this that feels like this?" Wait. Then write what comes. | (when a bracket is empty) |
 | `exercises.in-my-body.steps[5].hint` | If a quick answer comes and nothing moves in your body, let it go by, and ask again. |  |
 | `exercises.in-my-body.steps[6].say[0]` | Whatever came, receive it as you would receive a guest. |  |
@@ -1745,17 +1750,17 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 |---|---|---|
 | `exercises.one-minute-after.title` | One minute after an insult |  |
 | `exercises.one-minute-after.line` | One deep breath, a look at the scene from far away, then back to what you were doing. |  |
-| `exercises.one-minute-after.aim` | To get through the first minute without explaining it against yourself. |  |
+| `exercises.one-minute-after.aim` | To get through the first minute without turning it against yourself. |  |
 | `exercises.one-minute-after.time` | 1 minute |  |
 | `exercises.one-minute-after.why[0]` | Right after an insult, the head starts to explain it, usually against you. Students who had just been told off and looked at the scene from far away for 45 seconds were less angry than the others. That study measured anger, not doubt, and nobody has tested this whole minute. But it is the one thing that was tested at exactly that moment. |  |
 | `exercises.one-minute-after.good[0]` | Nothing to type. The words can wait for the evening. | (Good to know) |
 | `exercises.one-minute-after.good[1]` | If you slip back into the scene and see it through your own eyes, take a few more steps back. | (Good to know) |
-| `exercises.one-minute-after.good[2]` | If you remember the minute only an hour later, do it then. | (Good to know) |
+| `exercises.one-minute-after.good[2]` | If you only think of this exercise an hour later, do it then. | (Good to know) |
 | `exercises.one-minute-after.end` | In the evening the app asks how long it stayed. | (on the last screen) |
 | `exercises.one-minute-after.steps[0].say[0]` | Sit or stand upright. One deep breath: in through your nose, a little more on top, and a long breath out. |  |
-| `exercises.one-minute-after.steps[0].say[1][0]` | Now go back in your mind, further and further, until you see the place from far away, with small figures in it. | (the app shows a different one each time) |
-| `exercises.one-minute-after.steps[0].say[1][1]` | Now go back in your mind, as if you were looking down from a high window. |  |
-| `exercises.one-minute-after.steps[0].say[1][2]` | Now go back in your mind, as if you were standing on a hill above the town. |  |
+| `exercises.one-minute-after.steps[0].say[1][0]` | Now step back in your mind, further and further, until you see the place from far away, with small figures in it. | (the app shows a different one each time) |
+| `exercises.one-minute-after.steps[0].say[1][1]` | Now step back in your mind, as if you were looking down from a high window. |  |
+| `exercises.one-minute-after.steps[0].say[1][2]` | Now step back in your mind, as if you were standing on a hill above the town. |  |
 | `exercises.one-minute-after.steps[0].say[2]` | One of the figures is {name}. Watch what happens to {name}, like a film. What is going on in that person? |  |
 | `exercises.one-minute-after.steps[0].say[2].empty` | One of the figures is you. Watch what happens to that person, like a film. |  |
 | `exercises.one-minute-after.steps[0].say[3]` | What were you doing? Go back to it. |  |
@@ -1798,7 +1803,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.word-appears.time` | about 5 minutes |  |
 | `exercises.word-appears.why[0]` | The first jolt from an insulting word may stay, even after many times. What can fade is everything that comes after it. Here you practise exactly that: the word is there, and you keep going. |  |
 | `exercises.word-appears.good[0]` | Only words you typed yourself appear. The heavy old ones do not belong here; they have their own exercises. | (Good to know) |
-| `exercises.word-appears.good[1]` | If a rung was too much, go down one. That is part of it. | (Good to know) |
+| `exercises.word-appears.good[1]` | If a level was too much, go down one. That is part of it. | (Good to know) |
 | `exercises.word-appears.good[2]` | If you only wait for the word, choose something to do that needs a little more of you. | (Good to know) |
 | `exercises.word-appears.steps[0].ask` | Type a few words that could hit you in daily life, and say how much each one would hurt. |  |
 | `exercises.word-appears.steps[0].hint` | Not the heavy old ones. They have their own exercises. |  |
@@ -1808,7 +1813,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.word-appears.steps[1].options[2]` | Go on reading |  |
 | `exercises.word-appears.steps[1].options[3]` | Something else |  |
 | `exercises.word-appears.steps[2].ask` | Today: {rung} |  |
-| `exercises.word-appears.steps[2].during` | Stay with what you are doing. If you notice the word, say inside "a word", and go back to it. |  |
+| `exercises.word-appears.steps[2].during` | Stay with what you are doing. If you notice the word, say silently "a word", and go back to it. |  |
 
 ## Exercise: Get ready for a difficult moment (Practising, 2 to 10 minutes)
 
@@ -1838,7 +1843,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.difficult-moment.forms[0].steps[3].fields[0].prefill` | I was there. | (already in the field) |
 | `exercises.difficult-moment.forms[0].steps[3].fields[1].label` | Next time I will try … |  |
 | `exercises.difficult-moment.forms[0].steps[4].say[0]` | Close your eyes and go through it. |  |
-| `exercises.difficult-moment.forms[0].steps[4].say[1]` | You arrive. The remark falls. You breathe out. Your line. You go on. |  |
+| `exercises.difficult-moment.forms[0].steps[4].say[1]` | You arrive. Someone makes the remark. You breathe out. Your line. You go on. |  |
 | `exercises.difficult-moment.forms[0].steps[4].say[2]` | In your mind, it always works. |  |
 | `exercises.difficult-moment.forms[0].steps[5].text[0]` | On the day, read your three lines one minute before. You find them in My own words. |  |
 | `exercises.difficult-moment.forms[1].title` | After the day |  |
@@ -1901,8 +1906,10 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.one-calm-sentence.forms[0].steps[5].text[0]` | And if they go on: say the same sentence once more, unchanged. Then go, or turn to something else. |  |
 | `exercises.one-calm-sentence.forms[1].title` | Practise my sentence |  |
 | `exercises.one-calm-sentence.forms[1].time` | about 2 minutes |  |
-| `exercises.one-calm-sentence.forms[1].steps[0].text[0]` | Your sentence: {my calm sentence}. Your situation: {situation}. |  |
-| `exercises.one-calm-sentence.forms[1].steps[0].empty[0]` | Your sentence: {my calm sentence}. | (when a bracket is empty) |
+| `exercises.one-calm-sentence.forms[1].steps[0].text[0]` | Your sentence: {my calm sentence} |  |
+| `exercises.one-calm-sentence.forms[1].steps[0].text[1]` | Your situation: {situation} |  |
+| `exercises.one-calm-sentence.forms[1].steps[0].empty[0]` | Your sentence: {my calm sentence} | (when a bracket is empty) |
+| `exercises.one-calm-sentence.forms[1].steps[0].empty[1]` |  | (when a bracket is empty) |
 | `exercises.one-calm-sentence.forms[1].steps[1].say[0]` | {situation} |  |
 | `exercises.one-calm-sentence.forms[1].steps[1].say[0].empty` | Picture the situation. |  |
 | `exercises.one-calm-sentence.forms[1].steps[1].say[1]` | 3 |  |
@@ -1934,13 +1941,13 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.choose-silence.aim` | To make silence a choice, not a freeze. |  |
 | `exercises.choose-silence.time` | about 4 minutes |  |
 | `exercises.choose-silence.why[0]` | Silence that you choose feels different in the body from silence that happens because you freeze. When you choose it, you stay present. A small sign, like not laughing, can show that you do not accept the remark. No sign at all can show that it did not reach you. Both are possible, and the choice is yours. |  |
-| `exercises.choose-silence.good[0]` | If you stay silent and then argue inside for hours, it was not finished. "What I felt before I felt small" in the evening can help, or "One calm sentence" for next time. | (Good to know) |
+| `exercises.choose-silence.good[0]` | If you stay silent and then argue in your head for hours, it was not finished. "What I felt before I felt small" in the evening can help, or "One calm sentence" for next time. | (Good to know) |
 | `exercises.choose-silence.good[1]` | Practise it in turn with "One calm sentence". | (Good to know) |
 | `exercises.choose-silence.steps[0].say[0]` | Picture the situation. |  |
-| `exercises.choose-silence.steps[0].say[1]` | Say inside: "I heard it. I am not going to answer this." |  |
+| `exercises.choose-silence.steps[0].say[1]` | Say silently: "I heard it. I am not going to answer this." |  |
 | `exercises.choose-silence.steps[1].title` | In front of a mirror, if you have one. |  |
 | `exercises.choose-silence.steps[1].say[0]` | One breath. |  |
-| `exercises.choose-silence.steps[1].say[1]` | Look at the person for two seconds. |  |
+| `exercises.choose-silence.steps[1].say[1]` | Look into the mirror for two seconds, as if at the person. |  |
 | `exercises.choose-silence.steps[1].say[2]` | Turn back to what you were doing. |  |
 | `exercises.choose-silence.steps[2].ask` | Try it once with a small sign, and once with no sign at all. Which one is yours? |  |
 | `exercises.choose-silence.steps[2].options[0]` | A small sign: a raised eyebrow |  |
@@ -1995,7 +2002,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.one-small-thing.steps[2].fields[2].hint` | Your calm sentence is already in the field, if you have one. |  |
 | `exercises.one-small-thing.steps[2].fields[2].prefill` | {my calm sentence} | (already in the field) |
 | `exercises.one-small-thing.steps[3].ask` | Now go and do it. Then come back here. |  |
-| `exercises.one-small-thing.steps[3].hint` | Today will offer to carry on. |  |
+| `exercises.one-small-thing.steps[3].hint` | The Today page will offer to carry on. |  |
 | `exercises.one-small-thing.steps[4].ask` | What really happened? |  |
 | `exercises.one-small-thing.steps[5].ask` | If a remark came: how long did it stay with you? |  |
 | `exercises.one-small-thing.steps[5].options[0]` | No remark came |  |
@@ -2028,7 +2035,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.tell-one-person.steps[2].options[1]` | By phone |  |
 | `exercises.tell-one-person.steps[2].options[2]` | In a message |  |
 | `exercises.tell-one-person.steps[3].ask` | Tell it once. Then change the subject together. Come back here afterwards. |  |
-| `exercises.tell-one-person.steps[3].hint` | Today will offer to carry on. |  |
+| `exercises.tell-one-person.steps[3].hint` | The Today page will offer to carry on. |  |
 | `exercises.tell-one-person.steps[4].ask` | What did this person say that you could not say to yourself? Write it down word for word. |  |
 | `exercises.tell-one-person.steps[4].keep` | What someone said to me | (label on My own words) |
 
@@ -2043,7 +2050,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | `exercises.one-month-later.why[0]` | Change often shows in how you tell a story: it gets smaller and more exact. In the long analyses that psychoanalysts describe, change comes in cycles, with steps back. So whatever you find today is information, not a test. |  |
 | `exercises.one-month-later.good[0]` | It is not a test you can fail. A high number is a hard day, and nothing else. | (Good to know) |
 | `exercises.one-month-later.good[1]` | If it is nearly the same as a month ago, another way may help. | (Good to know) |
-| `exercises.one-month-later.good[2]` | If the scene opens more than you wanted, tap "Stop": the closing line comes first. | (Good to know) |
+| `exercises.one-month-later.good[2]` | If the scene opens more than you wanted, tap "Stop for now". The app first helps you come back to today. | (Good to know) |
 | `exercises.one-month-later.steps[0].ask` | Tell it again, in up to five lines, as it feels today. |  |
 | `exercises.one-month-later.steps[0].hint` | The word itself only if you want. |  |
 | `exercises.one-month-later.steps[1].text` | What you wrote then. |  |
@@ -2224,7 +2231,7 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 | Where in the code | On screen | With real values |
 |---|---|---|
 | `about[0].heading` | What it is for |  |
-| `about[0].text[0]` | When someone insults you, or only hints at something about you, the words can get in and make you doubt yourself. This app helps the words hurt less, stay shorter, and stop making you doubt yourself. Words will still sting sometimes. A sting is not a failure. |  |
+| `about[0].text[0]` | When someone insults you, or only hints at something about you, the words can get in and make you doubt yourself. This app helps the words hurt less, pass sooner, and stop making you doubt yourself. Words will still sting sometimes. A sting is not a failure. |  |
 | `about[1].heading` | How it works |  |
 | `about[1].text[0]` | The main work is old insults, one at a time: you find the sentence an insult left behind, make it truer, and see a week later whether that held. Beside it runs a short practice for next time: one calm sentence, chosen silence, a long breath out, small steps out into life. When something happens during the day, the button at the top of Today gives you one minute, with nothing to type. |  |
 | `about[2].heading` | What it is built on |  |
@@ -2240,10 +2247,18 @@ Project: just-words | Step: 05 | App version: 1.0 | Made by: npm run texts
 
 | Where in the code | On screen | With real values |
 |---|---|---|
-| `versions[0].title` | 1.0: The first version |  |
-| `versions[0].points[0]` | 41 exercises for old insults, for getting ready, and for the moments in between. |  |
-| `versions[0].points[1]` | My old insults, with four ways through each one. |  |
-| `versions[0].points[2]` | One minute after an insult, at the top of Today and on the app icon. |  |
+| `versions[0].title` | 1.1: Clearer words, and nothing lost |  |
+| `versions[0].points[0]` | Clearer words in many places, after the language review. |  |
+| `versions[0].points[1]` | What you type is no longer lost when the app is open in two windows, or when it closes before you save. |  |
+| `versions[0].points[2]` | The two questions after seven days do not come back once you have answered or skipped them. |  |
+| `versions[0].points[3]` | A covered word stays under its grey bar in your notes too. "Change the note" opens the note. |  |
+| `versions[0].points[4]` | Today changes by itself in the evening and in the morning, also when the app stays open. |  |
+| `versions[0].points[5]` | With larger text, the menu at the bottom stays in one row. |  |
+| `versions[0].points[6]` | You can say "Not this time" to "The same old insult, one month later". |  |
+| `versions[1].title` | 1.0: The first version |  |
+| `versions[1].points[0]` | 41 exercises for old insults, for getting ready, and for the moments in between. |  |
+| `versions[1].points[1]` | My old insults, with four ways through each one. |  |
+| `versions[1].points[2]` | One minute after an insult, at the top of Today and on the app icon. |  |
 
 ## Words that were already decided
 
@@ -2276,9 +2291,9 @@ These are the owner's choices (src/content/word-list.json). A test stops the wor
 | a hint, only hinted at | implied | Everyday words |
 | remark | comment | A remark is what people make in passing |
 | criticism | feedback | "Feedback" can mean anything |
-| way (through an old insult) | path | "Start a way" says what happens |
-| way (through an old insult) | programme | "Start a way" says what happens |
-| way (through an old insult) | protocol | "Start a way" says what happens |
+| way (through an old insult) | path | "Choose a way" says what happens |
+| way (through an old insult) | programme | "Choose a way" says what happens |
+| way (through an old insult) | protocol | "Choose a way" says what happens |
 | step | module |  |
 | step | session |  |
 | part 2 of 3 | block 2 |  |
@@ -2300,7 +2315,8 @@ These are the owner's choices (src/content/word-list.json). A test stops the wor
 | Stop, Stop for now | abort | "Leave" could mean never again |
 | Stop, Stop for now | leave | On the button that stops an exercise. ("leave" in a sentence stays.) |
 | Skip, Skip the numbers | ignore |  |
-| Later (for today's questions) | dismiss |  |
+| Not today (for today's questions) | dismiss | "Later" hides them until tomorrow. ("Later" stays for old insults and in the two questions after seven days.) |
+| Not today (for today's questions) | Later (for today's questions) | "Later" hides them until tomorrow. ("Later" stays for old insults and in the two questions after seven days.) |
 | Get ready for next time | training |  |
 | Get ready for next time | homework |  |
 | Get ready for next time | drill |  |
@@ -2327,3 +2343,14 @@ These are the owner's choices (src/content/word-list.json). A test stops the wor
 | You did this once · twice · 3 times | 1 times | Numbers must read well when filled in |
 | (nothing shown) | You missed | Nothing is ever counted as missing |
 | (nothing shown) | streaks | Nothing is ever counted as missing |
+| Screen 2 of 7 (one screen of an exercise) | Part {part} of {parts} | "Part 2 of 7" was used for screens, but "part 2 of 3" means one evening of an exercise |
+| say silently | say inside | People don't say it |
+| say silently | argue inside | People don't say it |
+| level (in "A word appears") | rung | Not school English. The placeholder {rung} in the code stays |
+| someone makes a remark | remark falls | In English, a remark is made |
+| someone makes a remark | remark may fall | In English, a remark is made |
+| The Today page (at the start of a sentence) | Today will offer | At the start of a sentence, "Today" reads as the day |
+| an exercise with the younger me | picture work | A name from the plan; "picture" also means a photo |
+| what made it seem true | spoke for | A word-for-word phrase |
+| what made it seem true | speaks for | A word-for-word phrase |
+| what made it seem true | speaks against | A word-for-word phrase |

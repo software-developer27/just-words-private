@@ -1,6 +1,6 @@
 // Writes docs/APP_TEXTS.md: every text a person can see in the app, page by page, each with its place in the code.
 // The language review (step 07B) reads this file. It is made again by every "npm run check", so it is never out of date.
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import app from '../app.config.json';
 import pkg from '../package.json';
 import { ABOUT, ABOUT_ENTRIES, ABOUT_SIGNS, ABOUT_TEXTS } from '../src/content/about';
@@ -141,5 +141,6 @@ const top = [
   `# Every text in ${app.name}, version ${version}`, '',
   `${n} texts, in the order people meet them. The first column says where the text is in the code (T = src/content/texts.ts; the others are files with the same name in src/content/). {Words in brackets} are filled in by the app; the third column shows the finished sentence.`,
 ];
+mkdirSync(new URL('../docs', import.meta.url), { recursive: true }); // a fresh copy may not have the folder yet
 writeFileSync(new URL('../docs/APP_TEXTS.md', import.meta.url), [...top, ...out, ''].join('\n'));
 console.log(`docs/APP_TEXTS.md: ${n} texts, version ${version}.`);

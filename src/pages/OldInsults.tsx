@@ -5,8 +5,8 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { T, fill } from '../content/texts';
 import { LIST, MONTH, PICTURE_WORK, WAYS, exerciseById, wayById } from '../content/exercises';
 import { MEASURES } from '../content/measures';
-import { answerCheck, changeInsult, deleteInsult, hideCheck, setInsultState, setWeight, startWay, stopWay } from '../data/actions';
-import { dayHere, fmtShort } from '../data/dates';
+import { answerCheck, changeInsult, deleteInsult, endCheck, hideCheck, setInsultState, setWeight, startWay, stopWay } from '../data/actions';
+import { appDay, dayHere, fmtShort } from '../data/dates';
 import type { Insult, InsultState } from '../data/schema';
 import { lastAnswer } from '../engine/exercise';
 import { entriesAbout, isHeavy, lightestFirst, onItsWay, suggestInsult } from '../engine/insults';
@@ -26,7 +26,8 @@ export function stateLabel(i: Insult): string {
   return T.insults.groups[i.state === 'next' || i.state === 'resting' ? 'list' : i.state];
 }
 
-const hurtsLine = (i: Insult) => (i.weight === null ? '' : i.weightAt && dayHere(i.weightAt) === dayHere(new Date().toISOString())
+/** "Hurts today: 3 out of 10", or "3 out of 10 on 14 Jan"; nothing when the date is missing. */
+export const hurtsLine = (i: Insult) => (i.weight === null || !i.weightAt ? '' : i.weightAt && dayHere(i.weightAt) === dayHere(new Date().toISOString())
   ? fill(T.insults.hurts, { n: i.weight }) : fill(T.insults.hurtsOn, { n: i.weight, date: i.weightAt ? fmtShort(dayHere(i.weightAt)) : '' }));
 
 export function OldInsults() {
@@ -244,36 +245,33 @@ export function ChooseWay() {
   );
 }
 
-/** The two questions after seven days: about the short name, never the insult itself. Then: what next? */
+/** The two questions after seven days: about the short name, never the insult itself. They come at once; answering them,
+ *  or skipping the numbers, ends this check. "Not now" hides it until tomorrow. Then: what next? */
 export function CheckPage() {
   const { id = '' } = useParams();
   const { store, update } = useApp();
   const nav = useNavigate();
-  const [at, setAt] = useState<'first' | 'numbers' | 'next'>('first');
+  const [at, setAt] = useState<'numbers' | 'next'>('numbers');
   const [hurt, setHurt] = useState<number | null>(null);
   const [belief, setBelief] = useState<number | null>(null);
   const i = store.insults.find((x) => x.id === id);
   if (!i) return <Navigate to="/" replace />;
   const [h, b] = MEASURES.filter((m) => m.when.includes('exercise'));
   const done = (state: InsultState) => { update((s, now) => setInsultState(s, i.id, state, now)); nav('/'); };
+  const due = !!i.checkDue && i.checkDue <= appDay(new Date());
   const pictures = (ex: string) => { update((s, now) => setInsultState(s, i.id, 'list', now)); nav(exerciseLink(ex, { for: { insult: i.id, kind: 'pictures' } })); };
   return (
     <Page title={T.check.title} back={{ to: '/', label: T.today.title }} name="check">
       <p className="mine-line" translate="no" data-testid="check-about">{fill(T.about.line, { what: i.name })}</p>
-      {at === 'first' ? (
-        <div className="stack">
-          <Btn look="main" onClick={() => setAt('numbers')} id="check-answer">{T.check.answer}</Btn>
-          <Btn onClick={() => { update((s, now) => hideCheck(s, i.id, now)); nav('/'); }} id="check-not-now">{T.check.notNow}</Btn>
-          <Btn look="text" onClick={() => setAt('next')} id="check-skip">{T.check.skip}</Btn>
-        </div>
-      ) : at === 'numbers' ? (
+      {at === 'numbers' ? (
         <>
           <Scale id={h.id} ask={h.ask} low={h.low} high={h.high} value={hurt ?? undefined} canSkip={false} big onPick={(n) => setHurt(n)} />
           <Scale id={b.id} ask={b.ask} below={b.below} low={b.low} high={b.high} value={belief ?? undefined} canSkip={false} big onPick={(n) => setBelief(n)} />
           <div className="row">
-            <Btn look="main" onClick={() => { update((s, now) => answerCheck(s, i.id, hurt, belief, now)); setAt('next'); }} id="check-save">{T.play.next}</Btn>
-            <Btn look="text" onClick={() => setAt('next')} id="check-skip-numbers">{T.play.skipNumbers}</Btn>
+            <Btn look="main" onClick={() => { update((s, now) => endCheck(answerCheck(s, i.id, hurt, belief, now), i.id, now)); setAt('next'); }} id="check-save">{T.play.next}</Btn>
+            <Btn look="text" onClick={() => { update((s, now) => endCheck(s, i.id, now)); setAt('next'); }} id="check-skip-numbers">{T.play.skipNumbers}</Btn>
           </div>
+          {due ? <Btn onClick={() => { update((s, now) => hideCheck(s, i.id, now)); nav('/'); }} id="check-not-now">{T.check.notNow}</Btn> : null}
         </>
       ) : (
         <Section id="what-next-h" title={T.check.whatNext}>

@@ -28,12 +28,12 @@ const seeItAgain = (whole: boolean): Step[] => {
     ]) },
     { do: 'timer', id: 'round-2', minutes: m(2), aloud: true, title: 'Second round: from the side of the room.', say: spread(120, [
       'You stand at the wall. Nobody sees you.',
-      'Say your name for the younger you, or "he" or "she".',
+      'Talk about the younger you by your name, or as "he" or "she".',
       'What is in the other person\'s face?',
       'What is the younger you trying to do right?',
     ]) },
     { do: 'timer', id: 'round-3', minutes: m(4), aloud: true, title: 'Third round: you come in.', say: spread(240, [
-      'You are that age again. Just before the worst moment, the door opens, and you come in as you are today.',
+      'Go back into the scene. Just before the worst moment, the door opens, and you come in as you are today.',
       'What do you do? What do you say to the one who insulted you? Say it aloud.',
       'Now turn to the younger you. What did you need back then? Give it.',
       'Ask: "Is there anything else you need?" Go on until the answer is no.',
@@ -79,7 +79,7 @@ export const OLD: Exercise[] = [
     good: [
       'The sentence is often not the word that was said. It can feel embarrassingly simple.',
       'If it suddenly feels completely true, you have found it. Feeling true does not make it true.',
-      'If your answer is about the other person ("That was rude"), ask question 3 once more.',
+      'If your answer is about the other person ("That was rude"), ask once more: what would it say about you?',
     ],
     steps: [
       { do: 'read', id: 'scene', text: ['Let the scene come back for a moment. You do not have to go into it. A few seconds are enough.'] },
@@ -104,7 +104,7 @@ export const OLD: Exercise[] = [
     title: 'A truer sentence about me',
     line: 'Weigh the old sentence against what you know today, and write a truer one.',
     aim: 'To make the sentence an old insult left behind fit what you know today.',
-    why: ['A sentence from long ago can feel true even when your head knows better. When people weighed such a sentence, what spoke for it then and what speaks against it now, it felt less true, and a week later it still did. The new sentence does not have to be nice, only true.'],
+    why: ['A sentence from long ago can feel true even when your head knows better. When people weighed such a sentence, what made it seem true then and what argues against it now, it felt less true, and a week later it still did. The new sentence does not have to be nice, only true.'],
     good: [
       'Write only what you really believe. A weak sentence that is true is better than a strong one that sounds false.',
       'If the page turns into a quarrel with yourself, stop, and write one single line next time.',
@@ -115,30 +115,30 @@ export const OLD: Exercise[] = [
         id: 'parts', title: 'In three parts', time: 'about 7 minutes each', minutes: 7,
         parts: [
           [
-            { do: 'read', id: 'part-1', text: ['Tonight you write one thing that spoke for this sentence then, and what you know today that answers it. Both on the same evening, so that you do not go to bed with only the accusation.'] },
+            { do: 'read', id: 'part-1', text: ['Tonight you write one thing that made this sentence seem true then, and what you know today that answers it. Both on the same evening, so that you do not go to bed with only the accusation.'] },
             { do: 'write', id: 'pair-1', ask: 'Then, and today.', fields: [
-              { id: 'then-1', label: 'What spoke for it then? One thing.', hint: 'How old were you? What did you know? On whom did you depend?' },
+              { id: 'then-1', label: 'What made it seem true then? One thing.', hint: 'How old were you? What did you know? On whom did you depend?' },
               { id: 'today-1', label: 'What do you know today that answers it?', hint: 'Would you judge another person of that age for this?' },
             ] },
           ],
           [
-            { do: 'read', id: 'part-2', text: ['One more thing that spoke for the sentence then, and its answer from today.'] },
+            { do: 'read', id: 'part-2', text: ['One more thing that made the sentence seem true then, and its answer from today.'] },
             { do: 'write', id: 'pair-2', ask: 'Then, and today.', fields: [
-              { id: 'then-2', label: 'What else spoke for it then?' },
+              { id: 'then-2', label: 'What else made it seem true then?' },
               { id: 'today-2', label: 'What do you know today that answers it?', hint: 'Who has seen you differently, before or since?' },
             ] },
             { do: 'write', id: 'pair-3', optional: true, ask: 'One more, if there is one.', fields: [
-              { id: 'then-3', label: 'What else spoke for it then?' },
+              { id: 'then-3', label: 'What else made it seem true then?' },
               { id: 'today-3', label: 'What do you know today that answers it?' },
             ] },
           ],
           [
-            { do: 'write', id: 'pair-4', optional: true, ask: 'Is there one more thing that spoke for it then? Only if there is.', fields: [
-              { id: 'then-4', label: 'What spoke for it then?' },
+            { do: 'write', id: 'pair-4', optional: true, ask: 'Is there one more thing that made it seem true then? Only if there is.', fields: [
+              { id: 'then-4', label: 'What made it seem true then?' },
               { id: 'today-4', label: 'What do you know today that answers it?' },
             ] },
             { do: 'write', id: 'other-reason', ask: 'How else can that day be explained?', hint: 'What does it say about the one who said it? What was going on around you?' },
-            { do: 'write', id: 'new-sentence', ask: 'Now write the sentence anew, so that it fits what is on the page. It does not have to be nice, only true.', example: 'I was fourteen and alone, and there were three of them.', keep: 'Your truer sentence', saveTo: 'truer',
+            { do: 'write', id: 'new-sentence', ask: 'Now write a new sentence, so that it fits what is on the page. It does not have to be nice, only true.', example: 'I was fourteen and alone, and there were three of them.', keep: 'Your truer sentence', saveTo: 'truer',
               show: ['then-1', 'today-1', 'then-2', 'today-2', 'then-3', 'today-3', 'then-4', 'today-4', 'other-reason'] },
             { do: 'rate', id: 'new-true', ask: 'How true does your new sentence feel right now?', low: 'not true at all', high: 'completely true' },
           ],
@@ -149,19 +149,19 @@ export const OLD: Exercise[] = [
         steps: [
           { do: 'read', id: 'all-at-once', text: ['Take your time. Write only what you really believe.'] },
           { do: 'write', id: 'pair-1', ask: 'Then, and today.', fields: [
-            { id: 'then-1', label: 'What spoke for it then? One thing.', hint: 'How old were you? What did you know? On whom did you depend?' },
+            { id: 'then-1', label: 'What made it seem true then? One thing.', hint: 'How old were you? What did you know? On whom did you depend?' },
             { id: 'today-1', label: 'What do you know today that answers it?', hint: 'Would you judge another person of that age for this?' },
           ] },
           { do: 'write', id: 'pair-2', ask: 'Then, and today.', fields: [
-            { id: 'then-2', label: 'What else spoke for it then?' },
+            { id: 'then-2', label: 'What else made it seem true then?' },
             { id: 'today-2', label: 'What do you know today that answers it?', hint: 'Who has seen you differently, before or since?' },
           ] },
           { do: 'write', id: 'pair-3', optional: true, ask: 'One more, if there is one.', fields: [
-            { id: 'then-3', label: 'What else spoke for it then?' },
+            { id: 'then-3', label: 'What else made it seem true then?' },
             { id: 'today-3', label: 'What do you know today that answers it?' },
           ] },
           { do: 'write', id: 'other-reason', ask: 'How else can that day be explained?', hint: 'What does it say about the one who said it? What was going on around you?' },
-          { do: 'write', id: 'new-sentence', ask: 'Now write the sentence anew, so that it fits what is on the page. It does not have to be nice, only true.', example: 'I was fourteen and alone, and there were three of them.', keep: 'Your truer sentence', saveTo: 'truer',
+          { do: 'write', id: 'new-sentence', ask: 'Now write a new sentence, so that it fits what is on the page. It does not have to be nice, only true.', example: 'I was fourteen and alone, and there were three of them.', keep: 'Your truer sentence', saveTo: 'truer',
             show: ['then-1', 'today-1', 'then-2', 'today-2', 'then-3', 'today-3', 'other-reason'] },
           { do: 'rate', id: 'new-true', ask: 'How true does your new sentence feel right now?', low: 'not true at all', high: 'completely true' },
         ],
@@ -170,7 +170,7 @@ export const OLD: Exercise[] = [
         id: 'short', title: 'Short', time: '5 to 10 minutes', minutes: 7, about: 'old-or-today',
         steps: [
           { do: 'write', id: 'cost', ask: ['What does it cost you to go on thinking like this?', 'Which part of this is a fact, and which part is a fear?', 'What would a fair person who saw it say?', 'How will you see this in a year?'] },
-          { do: 'write', id: 'kinder', ask: 'What speaks for a kinder way of seeing it?' },
+          { do: 'write', id: 'kinder', ask: 'What supports a kinder way of seeing it?' },
           { do: 'write', id: 'better', ask: 'Write one sentence that fits better.', keep: 'A sentence that fits better' },
         ],
       },
@@ -212,7 +212,7 @@ export const OLD: Exercise[] = [
     steps: [
       { do: 'write', id: 'moment', ask: 'What do you know about that moment?', fields: [
         { id: 'listening', label: 'Who was there, listening?' },
-        { id: 'before', label: 'What had happened to them just before, as far as you know?' },
+        { id: 'before', label: 'What had happened to the other person just before, as far as you know?' },
       ] },
       { do: 'pick', id: 'gave', ask: 'What did saying it perhaps give them? Tap all that might fit.', own: 'Something else', options: [
         'A moment of standing above someone', 'Laughter from the others', 'An end to something embarrassing for them', 'A place to put their anger', 'Pulling you away from what you were doing',
@@ -232,7 +232,7 @@ export const OLD: Exercise[] = [
     title: 'Help the younger me',
     line: 'Stop the scene just before the worst moment, come in as you are today, and give the younger you what was missing.',
     aim: 'To bring help into an old scene, without going through it again.',
-    why: ['In picture work, the moment that can change the feeling is when you come in as you are today. Here you begin with that moment, so it is gentler and shorter than "See it again, then help the younger me".'],
+    why: ['In exercises with the younger me, the moment that can change the feeling is when you come in as you are today. Here you begin with that moment, so it is gentler and shorter than "See it again, then help the younger me".'],
     good: [
       'Once can be enough for one memory. After seven days the app asks the two questions again.',
       'If you do not know what to say, take the younger you by the hand and leave. Or borrow your sentence from "A friend defends me".',
@@ -314,7 +314,7 @@ export const OLD: Exercise[] = [
     steps: [
       { do: 'pick', id: 'sound', own: 'Something else', ask: [
         'Read the sentence silently. How does it sound? Tap what fits.',
-        'Say it inside, the way it says itself. What is its tone? Tap what fits.',
+        'Say it silently, the way you usually hear it. What is its tone? Tap what fits.',
         'If this sentence had a voice, what would it be like? Tap what fits.',
       ], options: ['High', 'Low', 'Fast', 'Slow', 'Tired', 'Cutting', 'Amused', 'Cold', 'Worried'],
       fields: [{ id: 'language', label: 'In which language does it speak?', short: true, exact: true }] },
@@ -355,7 +355,7 @@ export const OLD: Exercise[] = [
       ] },
       { do: 'write', id: 'saw', ask: 'Write it as a plain sentence, and finish the thought.', fields: [
         { id: 'saw-that', label: 'I saw that …', keep: 'What I noticed' },
-        { id: 'follows', label: 'From this it follows that …' },
+        { id: 'follows', label: 'This means that …' },
       ] },
       { do: 'rate', id: 'believe-now', ask: 'Say both sentences aloud, twice. How much do you believe them today?', low: 'not at all', high: 'completely' },
       { do: 'write', id: 'would-have-said', optional: true, ask: 'Finish the sentence: "If nothing bad could have followed, I would have said: …"' },
@@ -476,9 +476,9 @@ export const OLD: Exercise[] = [
         { label: 'Too much. Stop for today.', action: 'stop' },
       ] },
       { do: 'breathe', id: 'breaths', if: { step: 'body', is: 'Very tense. A few long breaths out first.' }, ask: 'Long breaths out.', in: 3, out: 6, minutes: 1 },
-      { do: 'write', id: 'let-it-write', clock: 3, deleteOffer: true, ask: 'Let the feeling write, without stopping: "I am the {feeling}, and I …"', empty: 'Let the feeling write, without stopping: "I am this feeling, and I …"', hint: 'Nobody reads this. Write fast; full stops are not needed.' },
+      { do: 'write', id: 'let-it-write', clock: 3, deleteOffer: true, ask: 'Let the feeling write, without stopping. {feeling} says: "I …"', empty: 'Let the feeling write, without stopping: "I am this feeling, and I …"', hint: 'Nobody reads this. Write fast; full stops are not needed.' },
       { do: 'write', id: 'under', short: true, ask: 'One line: "Under the doubt there was …"', keep: 'Under the doubt' },
-      { do: 'write', id: 'others', optional: true, ask: 'With whom else do you do the same with this feeling?' },
+      { do: 'write', id: 'others', optional: true, ask: 'With whom else do you put this feeling aside?' },
       { do: 'write', id: 'older', optional: true, ask: 'Does this remind you of an older insult? Then you can put it on your list.', toList: true },
       { do: 'closing', id: 'closing', if: 'old' },
     ],
@@ -603,8 +603,8 @@ export const OLD: Exercise[] = [
       'You can always choose to work on it another evening.',
     ],
     steps: [
-      { do: 'read', id: 'notice', text: ['Notice it, and say inside: "An old one is here."'] },
-      { do: 'read', id: 'greet', text: ['Say this short greeting inside. Do not go into it.', ['"Yes, that\'s there."', '"Ah, it\'s you."', '"I see you. You can sit there."']], passage: 'P14' },
+      { do: 'read', id: 'notice', text: ['Notice it, and say silently: "An old one is here."'] },
+      { do: 'read', id: 'greet', text: ['Say this short greeting silently. Do not go into it.', ['"Yes, that\'s there."', '"Ah, it\'s you."', '"I see you. You can sit there."']], passage: 'P14' },
       { do: 'choose', id: 'place', ask: 'Give it a place outside yourself, with a little space between you and it.', options: [
         { label: 'On the chair' }, { label: 'On the shelf' }, { label: 'On the other side of the window' }, { label: 'Somewhere else' },
       ] },
@@ -612,7 +612,7 @@ export const OLD: Exercise[] = [
       { do: 'choose', id: 'now', ask: 'What would you like to do with it now?', options: [
         { label: 'Work on it now', action: 'work-old' },
         { label: 'Put it on my list for another evening', action: 'add-old' },
-        { label: 'Leave it on its chair, and go back to my evening' },
+        { label: 'Leave it where it is, and go back to my evening' },
       ] },
     ],
   },

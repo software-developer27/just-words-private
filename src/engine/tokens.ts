@@ -34,7 +34,8 @@ export function tokens(s: Store, o: OpenExercise | null, now: Date, extra: Recor
     word: o?.about?.word ?? '',
     sentence: o?.about?.sentence ?? insult?.sentence ?? '',
     'truer sentence': insult?.truer ?? '',
-    feeling: picked && /^[A-Z][a-z ]+$/.test(picked) ? picked.toLowerCase() : picked,
+    // At the start of a sentence: "Shame says …", "The wish to be liked says …"
+    feeling: picked ? picked.charAt(0).toLocaleUpperCase() + picked.slice(1) : '',
     'feeling word': str('feeling-word'),
     situation: str('situation') || last(CALM, 'situation'),
     'my calm sentence': calm.trim(),

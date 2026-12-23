@@ -4,10 +4,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { T } from '../content/texts';
 import { exerciseById } from '../content/exercises';
 import { MEASURES } from '../content/measures';
-import { addNote, changeEntry, deleteEntry } from '../data/actions';
+import { addNote, changeEntry, deleteEntry, setNoteDraft } from '../data/actions';
 import { dayHere, fmtLong, ms } from '../data/dates';
 import type { Entry } from '../data/schema';
 import { asText } from '../engine/exercise';
+import { aboutWords } from '../engine/tokens';
 import { useApp } from '../state/app';
 import { Btn, Page, ratingLines } from '../ui/kit';
 import { ExerciseLink } from './ExercisePage';
@@ -35,8 +36,10 @@ export function EntryRow({ entry }: { entry: Entry }) {
 export function Entries() {
   const { store, update } = useApp();
   const [search, setSearch] = useState('');
-  const [writing, setWriting] = useState(false);
-  const [text, setText] = useState('');
+  // A new note is kept as a draft while you write it, so it survives leaving the page or closing the app.
+  const writing = store.noteDraft !== null;
+  const text = store.noteDraft?.text ?? '';
+  const setText = (v: string | null) => update((x, now) => setNoteDraft(x, v, now));
   const s = search.trim().toLowerCase();
   const list = [...store.entries].reverse().filter((e) => !s || [e.title, ...words(e), ...e.tags].some((t) => t.toLowerCase().includes(s)));
   return (
@@ -46,11 +49,11 @@ export function Entries() {
           <label htmlFor="new-note" className="font-semibold">{T.entries.noteLabel}</label>
           <textarea id="new-note" className="field" translate="no" autoFocus value={text} onChange={(e) => setText(e.target.value)} data-testid="new-note" />
           <div className="row">
-            <Btn look="main" disabled={!text.trim()} onClick={() => { update((x, now) => addNote(x, T.entries.noteTitle, text, now)); setText(''); setWriting(false); }} id="note-save">{T.entries.saveNote}</Btn>
-            <Btn look="text" onClick={() => setWriting(false)}>{T.entry.cancel}</Btn>
+            <Btn look="main" disabled={!text.trim()} onClick={() => update((x, now) => setNoteDraft(addNote(x, T.entries.noteTitle, text, now), null, now))} id="note-save">{T.entries.saveNote}</Btn>
+            <Btn look="text" onClick={() => setText(null)} id="note-cancel">{T.entry.cancel}</Btn>
           </div>
         </div>
-      ) : <Btn onClick={() => setWriting(true)} id="note-new">{T.entries.write}</Btn>}
+      ) : <Btn onClick={() => setText('')} id="note-new">{T.entries.write}</Btn>}
       {store.entries.length > 3 ? (
         <input className="field" type="search" value={search} aria-label={T.entries.search} placeholder={T.entries.search} onChange={(e) => setSearch(e.target.value)} data-testid="search" />
       ) : null}
@@ -64,14 +67,20 @@ export function EntryPage() {
   const { store, update } = useApp();
   const nav = useNavigate();
   const [sure, setSure] = useState(false);
+  const [editing, setEditing] = useState(false);
   const e = store.entries.find((x) => x.id === id);
   const back = { to: '/entries', label: T.entry.back };
   if (!e) return <Page title={T.entries.title} back={back} name="entry"><p>{T.entry.gone}</p></Page>;
   const lines = ratingLines(MEASURES, e.before, e.after);
+  // What the exercise was about: a typed word stays under its grey bar; the short name of an old insult is never covered.
+  const what = e.exerciseId ? aboutWords(store, e.about, e.for?.insult) : '';
+  const isName = !e.about?.word && !e.about?.sentence && store.insults.some((i) => i.id === (e.about?.insult ?? e.for?.insult) && i.name === what);
+  const [before, after] = T.about.line.split('{what}');
   return (
     <Page title={e.title} back={back} name="entry">
       <div className="stack">
         <p className="muted">{when(e)}{e.finished ? '' : `, ${T.entries.unfinished}`}</p>
+        {what ? <p className="mine-line" translate="no" data-testid="entry-about">{before}{isName ? what : <Covered text={what} whole={!!e.about?.word} />}{after}</p> : null}
         {lines.map((l) => <p key={l}>{l}</p>)}
       </div>
       {e.answers.map((a, k) => (
@@ -84,9 +93,20 @@ export function EntryPage() {
             : <p className="pre"><Covered text={String(a.value)} whole={a.covered} /></p>}
         </section>
       ))}
+      {/* The note shows covered words under grey bars. Only "Change the note" opens the field, where the words can be read. */}
       <div className="stack">
-        <label htmlFor="entry-note" className="font-semibold">{T.entry.note}</label>
-        <textarea id="entry-note" translate="no" className="field !min-h-[6rem]" value={e.note} onChange={(x) => update((s, now) => changeEntry(s, e.id, { note: x.target.value }, now))} data-testid="entry-note" />
+        {editing ? (
+          <>
+            <label htmlFor="entry-note" className="font-semibold">{T.entry.note}</label>
+            <textarea id="entry-note" translate="no" autoFocus className="field !min-h-[6rem]" value={e.note} onChange={(x) => update((s, now) => changeEntry(s, e.id, { note: x.target.value }, now))} data-testid="entry-note" />
+            <Btn onClick={() => setEditing(false)} id="entry-note-done">{T.entry.noteDone}</Btn>
+          </>
+        ) : (
+          <>
+            {e.note.trim() ? <><h2 className="!text-base">{T.entry.note}</h2><p className="pre" data-testid="entry-note-text"><Covered text={e.note} /></p></> : null}
+            <Btn look="text" onClick={() => setEditing(true)} id="entry-note-change">{e.note.trim() ? T.entry.changeNote : T.entry.addNote}</Btn>
+          </>
+        )}
       </div>
       {e.tags.length ? <p><span className="font-semibold">{T.entry.tags}:</span> {e.tags.join(', ')}</p> : null}
       {e.exerciseId && exerciseById(e.exerciseId) ? <ExerciseLink id={e.exerciseId} words={T.entry.again} /> : null}

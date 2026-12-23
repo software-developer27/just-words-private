@@ -7,14 +7,15 @@ import { T, fill } from '../content/texts';
 import { HINTED, LIST, MINUTE, MONTH, OPENLY, REASONS, SHORT, TONIGHT, WAYS, exerciseById } from '../content/exercises';
 import { MEASURES, NOTHING_TODAY } from '../content/measures';
 import { LOOK_BACK_DAYS } from '../content/signs';
-import { closeOpen, dayLater, hideCheck, tapTonight } from '../data/actions';
-import { appDay, appDayOf, clockOf, localDate } from '../data/dates';
+import { closeOpen, dayLater, hideCheck, skipMonth, tapTonight } from '../data/actions';
+import { appDay, appDayOf, isEvening, isSoon, localDate } from '../data/dates';
 import { lookBackDue } from '../data/stats';
 import { formOf, screensOf, lastAnswer } from '../engine/exercise';
-import { checkDue, formFor, monthDue, nextPractice, nextStep, onItsWay, suggestInsult, firstStep } from '../engine/insults';
+import { checkDue, formFor, monthDue, nextPractice, nextStep, onItsWay, reasonsWritten, suggestInsult, firstStep } from '../engine/insults';
 import { useApp } from '../state/app';
 import { Btn, Page, Section } from '../ui/kit';
 import { exerciseLink, isWide, useStart, wayStart } from '../ui/start';
+import { useNow } from '../ui/useNow';
 
 /** A card that opens an exercise: its name, and a line with the part and the minutes. */
 function Card({ to, title, lines, id, onClick }: { to?: string; title: string; lines: string[]; id: string; onClick?: () => void }) {
@@ -25,9 +26,6 @@ function Card({ to, title, lines, id, onClick }: { to?: string; title: string; l
 }
 
 const exTime = (id: string, form?: string) => { const ex = exerciseById(id); return (ex && formOf(ex, form)?.time) ?? ex?.time ?? ''; };
-
-/** The evening has begun (the time in Settings), or it is after midnight and before 4:00. */
-export const isEvening = (evening: string, now: Date) => clockOf(now) >= evening || now.getHours() < 4;
 
 function Open() {
   const { store, update } = useApp();
@@ -44,17 +42,16 @@ function Open() {
   );
 }
 
-function Tonight() {
+function Tonight({ now }: { now: Date }) {
   const { store, update } = useApp();
   const start = useStart();
   const [tapped, setTapped] = useState(false);
-  const now = new Date(), today = appDay(now);
+  const today = appDay(now);
   const done = (form: string) => store.entries.some((e) => e.exerciseId === TONIGHT && e.form === form && e.finished && appDayOf(e.at) === today);
   if (!done('time') || done('ten')) return null;
   const time = lastAnswer(store.entries, TONIGHT, 'at', (e) => appDayOf(e.at) === today)?.value;
   if (typeof time !== 'string' || !/^\d{2}:\d{2}$/.test(time)) return null;
-  const [h, m] = time.split(':').map(Number);
-  const soon = (h * 60 + m) - (now.getHours() * 60 + now.getMinutes()) <= 15;
+  const soon = isSoon(time, now);
   return (
     <section className="panel stack" aria-labelledby="tonight-h" data-testid="tonight">
       <h2 id="tonight-h">{fill(T.today.tonight, { time })}</h2>
@@ -73,7 +70,7 @@ export function Today() {
   const { store, update } = useApp();
   const start = useStart();
   const [another, setAnother] = useState(0);
-  const now = new Date(), today = appDay(now), wide = isWide();
+  const now = useNow(), today = appDay(now), wide = isWide();
   if (store.settings.firstStep < 6) return <Navigate to="/first" replace />;
 
   const day = store.days.find((d) => d.date === today);
@@ -83,9 +80,8 @@ export function Today() {
   const minuteToday = store.entries.some((e) => e.exerciseId === MINUTE && appDayOf(e.at) === today);
   const happened = (typeof howLong === 'string' && howLong !== NOTHING_TODAY) || minuteToday;
 
-  const reasonsWritten = store.entries.some((e) => e.exerciseId === REASONS && e.form === 'write' && e.finished);
   const reasonsRead = store.entries.some((e) => e.exerciseId === REASONS && e.form === 'read' && e.finished && localDate(new Date(e.at)) === localDate(now));
-  const morning = reasonsWritten && !reasonsRead && now.getHours() < 12 && now.getHours() >= 4;
+  const morning = reasonsWritten(store) && !reasonsRead && now.getHours() < 12 && now.getHours() >= 4;
 
   const check = checkDue(store, today);
   const month = monthDue(store, today);
@@ -119,7 +115,7 @@ export function Today() {
         <span>{T.today.minuteBelow}</span>
       </button>
       <Open />
-      <Tonight />
+      <Tonight now={now} />
       {morning ? <Card to={exerciseLink(REASONS, { form: 'read' })} title={T.today.reasons} lines={[T.today.reasonsTime]} id="reasons" /> : null}
       {showQuestions && evening ? (
         <section className="panel stack" aria-labelledby="questions-h" data-testid="questions">
@@ -150,7 +146,12 @@ export function Today() {
       ) : null}
       <Section id="next-h" title={T.today.next}>
         {nextCard}
-        {month ? <Link className="btn btn-text self-start" to={exerciseLink(MONTH, { for: { insult: month.id, kind: 'month' } })} data-testid="month">{fill(T.today.orMonth, { exercise: exerciseById(MONTH)!.title, time: exTime(MONTH) })}</Link> : null}
+        {month ? (
+          <div className="row !gap-1">
+            <Link className="btn btn-text" to={exerciseLink(MONTH, { for: { insult: month.id, kind: 'month' } })} data-testid="month">{fill(T.today.orMonth, { exercise: exerciseById(MONTH)!.title, time: exTime(MONTH) })}</Link>
+            <Btn look="text" onClick={() => update((s, n) => skipMonth(s, month.id, n))} id="month-skip">{T.today.monthSkip}</Btn>
+          </div>
+        ) : null}
       </Section>
       <Section id="ready-h" title={T.today.ready}>
         <Card to={exerciseLink(practice, { form: practiceForm })} title={exerciseById(practice)!.title} lines={[exTime(practice, practiceForm)]} id="practice" />

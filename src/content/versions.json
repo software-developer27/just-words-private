@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.1",
+    "date": "2026-12-21",
+    "title": "Clearer words, and nothing lost",
+    "points": [
+      "Clearer words in many places, after the language review.",
+      "What you type is no longer lost when the app is open in two windows, or when it closes before you save.",
+      "The two questions after seven days do not come back once you have answered or skipped them.",
+      "A covered word stays under its grey bar in your notes too. \"Change the note\" opens the note.",
+      "Today changes by itself in the evening and in the morning, also when the app stays open.",
+      "With larger text, the menu at the bottom stays in one row.",
+      "You can say \"Not this time\" to \"The same old insult, one month later\"."
+    ]
+  },
+  {
     "version": "1.0",
     "date": "2026-12-21",
     "title": "The first version",

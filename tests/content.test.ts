@@ -164,9 +164,11 @@ test('words the owner has rejected do not come back (src/content/word-list.json)
   const all: string[] = [];
   const collect = (v: unknown): void => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') Object.values(v).forEach(collect); };
   collect(T); collect(EXERCISES); collect(MEASURES); collect(SIGNS); collect(SIGNS_SHORT); collect(ABOUT); collect(BOX); collect(WAYS); collect([app.name, app.description]);
+  // A {placeholder} is not a word on the screen ("rung" is rejected, the placeholder {rung} stays), unless the rejected text is itself one.
+  const shown = all.map((t) => t.replace(/\{[a-z ]+\}/g, '{}'));
   for (const w of words.filter((x) => x.test !== false)) {
     const no = new RegExp(`(^|[^\\p{L}])${w.not.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu');
-    assert.deepEqual(all.filter((t) => no.test(t)), [], `use "${w.use}" instead of "${w.not}"`);
+    assert.deepEqual((w.not.includes('{') ? all : shown).filter((t) => no.test(t)), [], `use "${w.use}" instead of "${w.not}"`);
   }
 });
 

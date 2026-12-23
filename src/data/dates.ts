@@ -54,9 +54,10 @@ export const fmtLong = (ld: LocalDate) => { const p = parts(ld); return `${WEEKD
 /** "Sat" */
 export const fmtWeekday = (ld: LocalDate) => WEEKDAYS[parts(ld).wd].slice(0, 3);
 
-/** A day in this app runs from 4:00 to 3:59, so answers given at 1:00 count for the evening before. */
+/** A day in this app runs from 4:00 to 3:59, so answers given at 1:00 count for the evening before.
+ *  The clock decides, not the hours that passed: on the nights the clocks change, the day still starts at 4:00. */
 export const DAY_STARTS_AT = 4;
-export const appDay = (d: Date): LocalDate => localDate(new Date(d.getTime() - DAY_STARTS_AT * 3_600_000));
+export const appDay = (d: Date): LocalDate => (d.getHours() < DAY_STARTS_AT ? addDays(localDate(d), -1) : localDate(d));
 /** The app day a stored moment falls on. */
 export const appDayOf = (t: Time): LocalDate => appDay(new Date(Date.parse(t)));
 /** "14 Jan" */
@@ -66,3 +67,11 @@ export const monthName = (m: number) => MONTHS[m - 1];
 export const daysBetween = (a: LocalDate, b: LocalDate): number => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 /** "20:05" */
 export const clockOf = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** Minutes since 4:00 on the app day: "21:00" is 1020, "00:30" is 1230. So a time after midnight comes after the evening. */
+export const appMinutes = (hhmm: string): number => { const [h, m] = hhmm.split(':').map(Number); return ((h - DAY_STARTS_AT + 24) % 24) * 60 + m; };
+export const appMinutesOf = (d: Date): number => appMinutes(clockOf(d));
+/** The evening has begun: the time in Settings has come, on the line from 4:00 to 3:59. */
+export const isEvening = (evening: string, now: Date): boolean => appMinutesOf(now) >= appMinutes(evening);
+/** A time later this app day is at most this many minutes away, or has passed. */
+export const isSoon = (hhmm: string, now: Date, minutes = 15): boolean => appMinutes(hhmm) - appMinutesOf(now) <= minutes;

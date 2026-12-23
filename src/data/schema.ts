@@ -104,6 +104,8 @@ export interface Insult {
   checkHidden: LocalDate | null;
   /** the day the first way was finished (for the same old insult, one month later) */
   firstWayDone: LocalDate | null;
+  /** "Not this time" on the suggestion one month later: the day it was skipped. Added in 1.1; older data has none. */
+  monthSkipped: LocalDate | null;
   sentence: string;
   truer: string;
   checks: Check[];
@@ -164,6 +166,8 @@ export interface Store {
   wordForms: Record<string, { changes: string[]; updatedAt: Time }>;
   /** "Ten minutes tonight": the taps of today */
   tonight: { date: LocalDate; taps: Time[]; updatedAt: Time } | null;
+  /** A new note in My entries that is not saved yet. Added in 1.1; older data has none. */
+  noteDraft: { text: string; updatedAt: Time } | null;
 }
 
 export const emptySettings = (): Settings => ({
@@ -178,5 +182,5 @@ export const emptyStore = (now: Time): Store => ({
   settings: emptySettings(),
   entries: [], days: [], lookBacks: [], signs: null, exerciseNotes: {}, open: null, deleted: [],
   seenVersion: null, lastBackupAt: null,
-  insults: [], kept: [], covered: [], ladder: [], wordForms: {}, tonight: null,
+  insults: [], kept: [], covered: [], ladder: [], wordForms: {}, tonight: null, noteDraft: null,
 });

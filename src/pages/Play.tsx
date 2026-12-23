@@ -9,7 +9,8 @@ import { MEASURES } from '../content/measures';
 import type { Exercise, Step } from '../content/types';
 import { changeOpen, closeOpen, setAnswer, setInsultState, setMeta, setRating, setSettings, startExercise, toggleKeep, updateKept, wayMessage } from '../data/actions';
 import type { Entry, OpenExercise, Store, Value } from '../data/schema';
-import { aboutKindOf, answersOf, asText, fieldsOf, isEmpty, measuresFor, screensOf, stepsOf, timerKey, type Screen } from '../engine/exercise';
+import { ms } from '../data/dates';
+import { aboutKindOf, answersOf, asText, fieldsOf, isEmpty, keepTargets, measuresFor, screensOf, stepsOf, timerKey, type Screen } from '../engine/exercise';
 import { aboutWords, tokens } from '../engine/tokens';
 import { useApp } from '../state/app';
 import { Btn, Scale, ThemeButton, ratingLines } from '../ui/kit';
@@ -22,20 +23,8 @@ import { BeatStep, ClosingStep, EarlierStep, LadderStep, OldListStep, WordStep }
 
 const aboutKey = (a: OpenExercise['about']) => a?.insult ?? a?.sentence ?? a?.name ?? '';
 
-/** Where "Keep this sentence" can be pressed in this exercise, and which answers make up each kept text. */
-function keepTargets(ex: Exercise, o: OpenExercise) {
-  const out: { key: string; label: string; from: string[] }[] = [];
-  const own = (id: string) => `${o.startedAt}|${id}`;
-  for (const s of stepsOf(ex, o.form, o.part)) {
-    if ((s.do === 'write' || s.do === 'list') && s.card && s.keep) out.push({ key: s.card.id, label: s.keep, from: s.card.from });
-    if (s.do === 'list' && s.keep && !s.card) out.push({ key: own(s.id), label: s.keep, from: [s.id] });
-    if (s.do === 'choose' && s.keep) out.push({ key: own(s.id), label: s.keep, from: [s.id] });
-    for (const f of fieldsOf(s, o.answers)) if (f.keep) out.push({ key: own(f.id), label: f.keep, from: [f.id] });
-  }
-  return out;
-}
 const linesOf = (o: OpenExercise, from: string[]) => from.flatMap((id) => { const v = o.answers[id]; return Array.isArray(v) ? (v as (string | { text: string })[]).map((x) => (typeof x === 'string' ? x : x.text)) : typeof v === 'string' ? [v] : []; }).map((x) => x.trim()).filter(Boolean);
-const keptNow = (s: Store, key: string) => s.kept.some((k) => k.key === key && !k.removed && k.updatedAt >= (s.open?.startedAt ?? ''));
+const keptNow = (s: Store, key: string) => s.kept.some((k) => k.key === key && !k.removed && !!s.open && ms(k.updatedAt) >= ms(s.open.startedAt));
 
 /** The label of a step or field in this exercise, for showing an earlier answer. */
 function labelOf(ex: Exercise, o: OpenExercise, id: string): string {

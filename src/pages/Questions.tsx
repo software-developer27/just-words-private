@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { T, fill } from '../content/texts';
 import { GOOD_THING, HOW_LONG, MEASURES, SIGNS_QUESTION } from '../content/measures';
 import { SIGNS_SHORT } from '../content/signs';
-import { dayDone, dayLater, dayOf, saveDay, setDayAnswer } from '../data/actions';
+import { dayDone, dayLater, dayOf, removeDayAnswer, saveDay, setDayAnswer } from '../data/actions';
 import type { Pair } from '../data/schema';
 import { useApp } from '../state/app';
 import { Btn, Scale, ThemeButton } from '../ui/kit';
@@ -23,9 +23,12 @@ export function Questions() {
     const v = day?.answers.find((a) => a.step === SIGNS_QUESTION.id)?.value;
     return Array.isArray(v) ? (v as Pair[]).map((p) => Number(p.label) - 1) : [];
   });
-  const [line, setLine] = useState<string | null>(null);
+  // The good thing is saved while you type, so it is still there if the app closes before "Next".
+  const [line, setLine] = useState<string | null>(() => { const v = day?.answers.find((a) => a.step === GOOD_THING.id)?.value; return typeof v === 'string' ? v : null; });
+  const good = (text: string) => (s: Parameters<typeof dayDone>[0], n: Date) => (text.trim() ? setDayAnswer(s, { step: GOOD_THING.id, ask: GOOD_THING.ask, value: text }, n) : removeDayAnswer(s, GOOD_THING.id, n));
+  const write = (text: string) => { setLine(text); update(good(text)); };
   const next = () => setAt(at + 1);
-  const finish = () => { update((s, n) => { let x = s; if (line?.trim()) x = setDayAnswer(x, { step: GOOD_THING.id, ask: GOOD_THING.ask, value: line.trim() }, n); return dayDone(x, n); }); setAt(4); };
+  const finish = () => { update((s, n) => dayDone(good((line ?? '').trim())(s, n), n)); setAt(4); };
 
   return (
     <main id="main" tabIndex={-1} className="play outline-none" data-page="questions">
@@ -63,7 +66,7 @@ export function Questions() {
           <>
             <p className="ask" id="good">{GOOD_THING.ask}</p>
             {line === null ? <Btn onClick={() => setLine('')} id="good-open">{T.questions.addLine}</Btn>
-              : <input className="field" aria-labelledby="good" value={line} onChange={(e) => setLine(e.target.value)} autoFocus data-testid="good-line" translate="no" />}
+              : <input className="field" aria-labelledby="good" value={line} onChange={(e) => write(e.target.value)} autoFocus data-testid="good-line" translate="no" />}
           </>
         ) : (
           <div className="stack justify-center flex-1">

@@ -92,7 +92,7 @@ function ToList() {
 }
 
 /** One field: a box or a line, with what the content asks for under it. */
-export function FieldBox({ f, env, label, big }: { f: Field; env: Env; label?: string; big?: boolean }) {
+export function FieldBox({ f, env, label, big, keepKey }: { f: Field; env: Env; label?: string; big?: boolean; keepKey?: string }) {
   const id = useId();
   const [gone, setGone] = useState(false);
   const value = asString(env.open.answers[f.id]);
@@ -108,7 +108,7 @@ export function FieldBox({ f, env, label, big }: { f: Field; env: Env; label?: s
       {f.hint ? <p id={`${id}-h`} className="muted">{f.hint}</p> : null}
       {f.short || f.type ? <input {...common} type={f.type === 'number' ? 'number' : f.type === 'time' ? 'time' : 'text'} inputMode={f.type === 'number' ? 'numeric' : undefined} />
         : <textarea {...common} />}
-      {f.keep && value.trim() ? <KeepButton k={env.keyOf(f.id)} env={env} /> : null}
+      {f.keep && value.trim() ? <KeepButton k={keepKey ?? env.keyOf(f.id)} env={env} /> : null}
       {f.toList ? <ToList /> : null}
       {f.deleteOffer && value ? <button type="button" className="btn btn-text self-start" onClick={() => { env.set(f.id, ''); setGone(true); }} data-testid="delete-wrote">{T.steps.deleteWrote}</button> : null}
       {f.deleteOffer && gone ? <p role="status" className="muted">{T.steps.deleted}</p> : null}
@@ -118,12 +118,13 @@ export function FieldBox({ f, env, label, big }: { f: Field; env: Env; label?: s
 
 export function ReadStep({ step, env }: StepProps<'read'>) {
   const versioned = step.text.some((t) => Array.isArray(t));
+  // A paragraph whose wording for "empty" is empty is left out.
   const texts = step.text.map((t, i) => fillIn(askFor(t, env.open.round), env.values, step.empty?.[i]));
   const showPassage = step.passage && (!versioned || env.open.round % (step.text.find(Array.isArray) as string[]).length === 0);
   const done = env.store.entries.filter((e) => e.exerciseId === env.ex.id && e.finished).length;
   return (
     <div className="read stack">
-      {texts.map((p, i) => <p key={i}>{p}</p>)}
+      {texts.map((p, i) => (p ? <p key={i}>{p}</p> : null))}
       {step.hint ? <p className="muted">{step.hint}</p> : null}
       {showPassage ? <Passage id={step.passage} /> : null}
       {step.show ? <Shown items={env.earlier(step.show)} /> : null}
@@ -141,7 +142,7 @@ export function WriteStep({ step, env }: StepProps<'write'>) {
     <>
       {step.show ? <Shown items={env.earlier(step.show)} /> : null}
       {step.clock ? <Clock minutes={step.clock} id={step.id} /> : null}
-      {single ? <FieldBox f={{ ...fields[0], label: ask }} env={env} big /> : (
+      {single ? <FieldBox f={{ ...fields[0], label: ask }} env={env} big keepKey={step.card?.id} /> : (
         <>
           <p className="ask">{ask}</p>
           {step.hint ? <p className="muted">{step.hint}</p> : null}

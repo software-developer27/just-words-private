@@ -5,10 +5,9 @@ import { APP, VERSION } from '../config';
 import { T, count, fill } from '../content/texts';
 import { MEASURES } from '../content/measures';
 import versions from '../content/versions.json';
-import { coverWord, markBackup, setSettings, uncoverWord } from '../data/actions';
+import { addBackup, coverWord, markBackup, setSettings, uncoverWord } from '../data/actions';
 import { backupName, makeBackup, readBackup } from '../data/backup';
 import { dayHere, fmtLong } from '../data/dates';
-import { mergeStores } from '../data/merge';
 import type { Store, TextSize, Theme } from '../data/schema';
 import { makeTable, tableName } from '../data/table';
 import { useApp } from '../state/app';
@@ -23,20 +22,20 @@ export const versionDate = (d: string) => `${fmtLong(d).split(' ').slice(1).join
 function Data() {
   const { store, update } = useApp();
   const file = useRef<HTMLInputElement>(null);
-  const [incoming, setIncoming] = useState<Store | null>(null);
+  const [incoming, setIncoming] = useState<{ store: Store; leftOut: number } | null>(null);
   const [message, setMessage] = useState('');
   const [kept, setKept] = useState<boolean | null>(null);
   useEffect(() => { void navigator.storage?.persisted?.().then((k) => { if (k) setKept(true); }); }, []);
   const read = async (f: File | undefined) => {
     if (!f) return;
     const r = readBackup(await f.text(), new Date());
-    setIncoming(r.ok ? r.store : null);
+    setIncoming(r.ok ? { store: r.store, leftOut: r.leftOut } : null);
     setMessage(r.ok ? '' : r.why === 'newer' ? T.load.newer : fill(T.load.notBackup, { app: APP.name }));
     if (file.current) file.current.value = '';
   };
   const apply = (how: 'add' | 'replace') => {
     if (!incoming) return;
-    update((s) => (how === 'replace' ? incoming : mergeStores(s, incoming)));
+    update((s, now) => (how === 'replace' ? incoming.store : addBackup(s, incoming.store, now)));
     setIncoming(null);
     setMessage(how === 'replace' ? T.load.replaced : T.load.added);
   };
@@ -53,7 +52,8 @@ function Data() {
       <p className="muted" data-testid="last-backup">{store.lastBackupAt ? fill(T.settings.lastBackup, { date: fmtLong(dayHere(store.lastBackupAt)) }) : T.settings.noBackup}</p>
       {incoming ? (
         <div className="panel-soft" role="alert" data-testid="load-choice">
-          <p>{count(T.load.ask, incoming.entries.length)}</p>
+          <p>{count(T.load.ask, incoming.store.entries.length)}</p>
+          {incoming.leftOut ? <p className="font-semibold" data-testid="load-left-out">{count(T.load.leftOut, incoming.leftOut)}</p> : null}
           <Btn look="main" onClick={() => apply('add')} id="load-add">{T.load.add}</Btn>
           <Btn onClick={() => apply('replace')} id="load-replace">{T.load.replace}</Btn>
           <Btn look="text" onClick={() => setIncoming(null)}>{T.settings.cancel}</Btn>
@@ -86,7 +86,7 @@ function You() {
       <div className="flex flex-col gap-1.5">
         <label htmlFor="set-evening" className="font-semibold">{T.settings.evening}</label>
         <p id="set-evening-h" className="muted">{T.settings.eveningHint}</p>
-        <input id="set-evening" className="field !w-40" type="time" aria-describedby="set-evening-h" value={s.evening}
+        <input id="set-evening" className="field !w-40 max-w-full" type="time" aria-describedby="set-evening-h" value={s.evening}
           onChange={(e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) update((x) => setSettings(x, { evening: e.target.value })); }} data-testid="set-evening" />
       </div>
     </Section>

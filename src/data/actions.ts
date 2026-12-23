@@ -1,12 +1,13 @@
 // Every change to the data is a small function: old data in, new data out. Pages call them through update().
 import type { Exercise } from '../content/types';
-import { LIST, wayById } from '../content/exercises';
+import { LIST, exerciseById, wayById } from '../content/exercises';
 import { answersOf, hasAnything, stepsOf, timesFinished, fieldsOf } from '../engine/exercise';
 import { tokens, fillIn } from '../engine/tokens';
 import { canMatch, keyOf } from '../engine/covered';
 import { firstStep, stepAfter } from '../engine/insults';
 import { VERSION } from '../config';
-import { addDays, appDay, daysBetween, isoLocal, type Time } from './dates';
+import { addDays, appDay, daysBetween, isoLocal, ms, type Time } from './dates';
+import { mergeStores } from './merge';
 import type { About, Answer, DayCheck, Entry, For, Insult, Kept, LookBack, OpenExercise, Ratings, Store, Value } from './schema';
 
 let counter = 0;
@@ -37,7 +38,7 @@ export function addInsult(s: Store, x: { name: string; weight: number | null; wo
   const fields = ['name', 'weight', 'weightAt', 'word', 'state'];
   const insult: Insult = {
     id, name: x.name.trim(), weight: x.weight, weightAt: x.weight === null ? null : t, word: (x.word ?? '').trim(),
-    state: x.later ? 'later' : 'list', way: null, step: 0, restFrom: null, checkDue: null, checkHidden: null, firstWayDone: null,
+    state: x.later ? 'later' : 'list', way: null, step: 0, restFrom: null, checkDue: null, checkHidden: null, firstWayDone: null, monthSkipped: null,
     sentence: '', truer: '', checks: [], createdAt: t, updatedAt: t, changed: Object.fromEntries(fields.map((f) => [f, t])),
   };
   let store: Store = { ...s, insults: [...s.insults, insult] };
@@ -80,6 +81,17 @@ export function answerCheck(s: Store, id: string, hurt: number | null, belief: n
 }
 export const hideCheck = (s: Store, id: string, now: Date) => changeInsult(s, id, { checkHidden: appDay(now) }, now);
 
+/** The two questions were answered or skipped: this check is over and does not come back. A resting insult goes back on the list
+ *  until you choose what comes next. */
+export function endCheck(s: Store, id: string, now: Date): Store {
+  const i = s.insults.find((x) => x.id === id);
+  if (!i) return s;
+  return changeInsult(s, id, { checkDue: null, checkHidden: null, ...(i.state === 'resting' ? { state: 'list' as const, way: null, step: 0 } : {}) }, now);
+}
+
+/** "Not this time" on the suggestion one month later. */
+export const skipMonth = (s: Store, id: string, now: Date) => changeInsult(s, id, { monthSkipped: appDay(now) }, now);
+
 // ---- doing an exercise
 
 export interface StartWith { form?: string; part?: number; about?: About; for?: For; ladderEdit?: boolean }
@@ -107,6 +119,23 @@ export function startExercise(s: Store, ex: Exercise, now: Date, openExercise?: 
     if (Array.isArray(v) && v.every((x) => typeof x === 'string')) o.answers[st.id] = [...(v as string[])];
   }
   return { ...saved, open: o };
+}
+
+/** Saves an exercise that was open somewhere else (in another window, or in a backup) as "not finished", so nothing written is lost.
+ *  The exercise that is open here stays open. */
+export function keepAsUnfinished(s: Store, o: OpenExercise, now: Date): Store {
+  if (s.entries.some((e) => e.exerciseId === o.exerciseId && e.startedAt === o.startedAt)) return s;
+  const x = closeOpen({ ...s, open: o }, exerciseById(o.exerciseId), false, now);
+  return { ...x, open: s.open };
+}
+
+/** "Add it to what is here": the backup is joined with this device. This device keeps its own settings, but takes the first name
+ *  from the backup if it has none. An exercise that was open in the backup is saved as unfinished if another one is open here. */
+export function addBackup(s: Store, incoming: Store, now: Date): Store {
+  let x = mergeStores(s, incoming);
+  if (s.open && incoming.open && s.open.startedAt !== incoming.open.startedAt) x = keepAsUnfinished(x, incoming.open, now);
+  if (!s.settings.firstName.trim() && incoming.settings.firstName.trim()) x = setSettings(x, { firstName: incoming.settings.firstName, nameAsked: true });
+  return x;
 }
 
 export function changeOpen(s: Store, change: Partial<OpenExercise>, now: Date): Store {
@@ -195,7 +224,7 @@ export function wayMessage(before: Store, after: Store, entry: Entry): 'next' | 
 export function toggleKeep(s: Store, k: Pick<Kept, 'key' | 'label' | 'lines' | 'exerciseId' | 'title'>, now: Date): Store {
   const t = isoLocal(now);
   const mine = s.kept.find((x) => x.key === k.key);
-  if (mine && !mine.removed && mine.updatedAt >= (s.open?.startedAt ?? '')) return { ...s, kept: s.kept.map((x) => (x.id === mine.id ? { ...x, removed: true, updatedAt: t } : x)) };
+  if (mine && !mine.removed && s.open && ms(mine.updatedAt) >= ms(s.open.startedAt)) return { ...s, kept: s.kept.map((x) => (x.id === mine.id ? { ...x, removed: true, updatedAt: t } : x)) };
   if (mine) return { ...s, kept: s.kept.map((x) => (x.id === mine.id ? { ...x, ...k, at: t, updatedAt: t, removed: false } : x)) };
   return { ...s, kept: [...s.kept, { ...k, id: newId(now), at: t, updatedAt: t, removed: false }] };
 }
@@ -237,6 +266,9 @@ export function addNote(s: Store, title: string, text: string, now: Date): Store
   return { ...s, entries: [...s.entries, { id: newId(now), exerciseId: null, title, startedAt: t, at: t, finished: true, before: {}, after: {}, answers: [], note: text.trim(), tags: [], version: VERSION, updatedAt: t }] };
 }
 
+/** A new note while you write it: kept until you save it or cancel. */
+export const setNoteDraft = (s: Store, text: string | null, now: Date): Store => ({ ...s, noteDraft: text === null ? null : { text, updatedAt: isoLocal(now) } });
+
 export function changeEntry(s: Store, id: string, change: Partial<Pick<Entry, 'note' | 'tags'>>, now: Date): Store {
   return { ...s, entries: s.entries.map((e) => (e.id === id ? { ...e, ...change, updatedAt: isoLocal(now) } : e)) };
 }
@@ -261,6 +293,7 @@ function changeDay(s: Store, now: Date, change: (d: DayCheck) => DayCheck): Stor
 
 export const saveDay = (s: Store, values: Ratings, now: Date): Store => changeDay(s, now, (d) => ({ ...d, values: { ...d.values, ...values } }));
 export const setDayAnswer = (s: Store, a: Answer, now: Date): Store => changeDay(s, now, (d) => ({ ...d, answers: [...d.answers.filter((x) => x.step !== a.step), a] }));
+export const removeDayAnswer = (s: Store, step: string, now: Date): Store => changeDay(s, now, (d) => ({ ...d, answers: d.answers.filter((x) => x.step !== step) }));
 export const dayLater = (s: Store, now: Date): Store => changeDay(s, now, (d) => ({ ...d, later: true }));
 export const dayDone = (s: Store, now: Date): Store => changeDay(s, now, (d) => ({ ...d, done: true }));
 

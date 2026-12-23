@@ -11,7 +11,7 @@ export const MEASURES: Measure[] = [
   },
   {
     id: 'belief', name: 'How true it felt', ask: 'How much do you believe them right now?', below: 'Not what you know, but how true it feels.',
-    low: 'not a word', high: 'completely', better: 'lower', when: ['exercise'],
+    low: 'not at all', high: 'completely', better: 'lower', when: ['exercise'],
   },
   {
     id: 'daily-words', name: 'How much other people\'s words decided how you saw yourself', ask: 'How much did other people\'s words decide how you saw yourself today?',

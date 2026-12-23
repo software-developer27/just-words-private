@@ -139,7 +139,7 @@ function insult(v: unknown, now: Time): Insult | null {
     id: text(v.id), name: text(v.name), weight: zeroToTen(v.weight), weightAt: timeOrNull(v.weightAt), word: text(v.word),
     state: oneOf(v.state, ['list', 'next', 'resting', 'done', 'later'] as const, 'list'), way: typeof v.way === 'string' ? v.way : null,
     step: Math.max(0, Math.floor(num(v.step, 0))), restFrom: dateOrNull(v.restFrom), checkDue: dateOrNull(v.checkDue), checkHidden: dateOrNull(v.checkHidden),
-    firstWayDone: dateOrNull(v.firstWayDone), sentence: text(v.sentence), truer: text(v.truer),
+    firstWayDone: dateOrNull(v.firstWayDone), monthSkipped: dateOrNull(v.monthSkipped), sentence: text(v.sentence), truer: text(v.truer),
     checks: Array.isArray(v.checks) ? v.checks.map(check).filter((c): c is Check => c !== null) : [],
     createdAt: created, updatedAt: time(v.updatedAt, created), changed,
   };
@@ -227,6 +227,7 @@ export function readStore(v: unknown, now: Time): ReadResult {
     ladder: list(v.ladder, (x) => ladderWord(x, now), (l) => l.id),
     wordForms,
     tonight: isObj(t) && isLocalDate(t.date) ? { date: t.date, taps: texts(t.taps).filter(isTime), updatedAt: time(t.updatedAt, now) } : empty.tonight,
+    noteDraft: isObj(v.noteDraft) && typeof v.noteDraft.text === 'string' ? { text: v.noteDraft.text, updatedAt: time(v.noteDraft.updatedAt, now) } : null,
   };
   return { ok: true, store, leftOut };
 }

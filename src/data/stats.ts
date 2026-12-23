@@ -1,6 +1,6 @@
 // The numbers on the My changes page. No screen code here, so they are easy to test.
 import type { Entry, Store } from './schema';
-import { addDays, dayHere, daysBetween, localDate, type LocalDate } from './dates';
+import { addDays, appDay, appDayOf, daysBetween, type LocalDate } from './dates';
 
 export interface BeforeAfter { exerciseId: string; title: string; times: number; pairs: number; before: number; after: number }
 
@@ -20,21 +20,21 @@ export function beforeAfter(s: Store, measure: string): BeforeAfter[] {
   }).sort((a, b) => b.times - a.times || a.title.localeCompare(b.title));
 }
 
-/** The last days for one daily question; days without an answer are left out. */
+/** The last app days for one daily question; days without an answer are left out. */
 export function dayLine(s: Store, measure: string, days: number, now: Date): { date: LocalDate; n: number }[] {
-  const from = addDays(localDate(now), -(days - 1));
-  return s.days.filter((d) => d.date >= from && d.date <= localDate(now) && typeof d.values[measure] === 'number').map((d) => ({ date: d.date, n: d.values[measure] as number }));
+  const today = appDay(now), from = addDays(today, -(days - 1));
+  return s.days.filter((d) => d.date >= from && d.date <= today && typeof d.values[measure] === 'number').map((d) => ({ date: d.date, n: d.values[measure] as number }));
 }
 
 
 export { daysBetween };
 
-/** Days since the last look back, or since the first entry. null = too early to ask. */
+/** App days since the last look back, or since the first entry. null = too early to ask. */
 export function lookBackDue(s: Store, every: number, now: Date): { first: boolean; days: number } | null {
   const last = s.lookBacks[s.lookBacks.length - 1];
-  const start = last ? dayHere(last.at) : s.entries[0] ? dayHere(s.entries[0].at) : null;
+  const start = last ? appDayOf(last.at) : s.entries[0] ? appDayOf(s.entries[0].at) : null;
   if (!start) return null;
-  const days = daysBetween(start, localDate(now));
+  const days = daysBetween(start, appDay(now));
   return days >= every ? { first: !last, days } : null;
 }
 

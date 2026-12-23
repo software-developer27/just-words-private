@@ -2,7 +2,7 @@
 export const ABOUT: { heading: string; text: string[] }[] = [
   {
     heading: 'What it is for',
-    text: ['When someone insults you, or only hints at something about you, the words can get in and make you doubt yourself. This app helps the words hurt less, stay shorter, and stop making you doubt yourself. Words will still sting sometimes. A sting is not a failure.'],
+    text: ['When someone insults you, or only hints at something about you, the words can get in and make you doubt yourself. This app helps the words hurt less, pass sooner, and stop making you doubt yourself. Words will still sting sometimes. A sting is not a failure.'],
   },
   {
     heading: 'How it works',

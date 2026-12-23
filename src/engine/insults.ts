@@ -1,13 +1,14 @@
 // Old insults, the ways through them, the questions after seven days, and the practice for next time. No screens here, so it is easy to test.
-import { CALM, MONTH, PRACTICE, exerciseById, wayById, type WayStep } from '../content/exercises';
+import { CALM, MONTH, PRACTICE, REASONS, exerciseById, wayById, type WayStep } from '../content/exercises';
 import type { Entry, Insult, Store } from '../data/schema';
-import { appDayOf, daysBetween, type LocalDate } from '../data/dates';
+import { appDayOf, daysBetween, ms, type LocalDate } from '../data/dates';
 import { lastAnswer } from './exercise';
+import { cardLines } from './tokens';
 
 /** Lightest first; insults without a number after those with one; Later at the end. */
 export function lightestFirst(list: Insult[]): Insult[] {
   const w = (i: Insult) => (i.weight === null ? 11 : i.weight);
-  return [...list].sort((a, b) => Number(a.state === 'later') - Number(b.state === 'later') || w(a) - w(b) || a.createdAt.localeCompare(b.createdAt));
+  return [...list].sort((a, b) => Number(a.state === 'later') - Number(b.state === 'later') || w(a) - w(b) || ms(a.createdAt) - ms(b.createdAt));
 }
 
 export const isHeavy = (i: Insult) => i.weight !== null && i.weight >= 7;
@@ -53,13 +54,15 @@ export function checkDue(s: Store, today: LocalDate): Insult | null {
 /** Entries about this insult, oldest first. */
 export const entriesAbout = (s: Store, id: string): Entry[] => s.entries.filter((e) => e.exerciseId && (e.about?.insult === id || e.for?.insult === id));
 
-/** Rule 7: "The same old insult, one month later" from day 30 after the first finished way, and once more from day 90. */
+/** Rule 7: "The same old insult, one month later" from day 30 after the first finished way, and once more from day 90,
+ *  until it is done or skipped with "Not this time". Rule 3: never for an insult marked Later, or one that hurts 7 or more. */
 export function monthDue(s: Store, today: LocalDate): Insult | null {
   const due = s.insults.filter((i) => {
-    if (!i.firstWayDone || i.state === 'later') return false;
+    if (!i.firstWayDone || i.state === 'later' || isHeavy(i)) return false;
     const done = entriesAbout(s, i.id).filter((e) => e.exerciseId === MONTH && e.finished).length;
     const days = daysBetween(i.firstWayDone, today);
-    return (done === 0 && days >= 30) || (done === 1 && days >= 90);
+    const skippedFrom = (n: number) => !!i.monthSkipped && daysBetween(i.firstWayDone!, i.monthSkipped) >= n;
+    return (done === 0 && days >= 30 && !skippedFrom(30)) || (done === 1 && days >= 90 && !skippedFrom(90));
   });
   return due.sort((a, b) => a.firstWayDone!.localeCompare(b.firstWayDone!))[0] ?? null;
 }
@@ -70,7 +73,7 @@ export function insultNumbers(s: Store, i: Insult) {
   const first = list.find((e) => typeof e.before.hurt === 'number' || typeof e.before.belief === 'number');
   const lastCheck = i.checks[i.checks.length - 1];
   const until = lastCheck ? lastCheck.at : null;
-  const after = [...list].reverse().find((e) => (until === null || e.at <= until) && (typeof e.after.hurt === 'number' || typeof e.after.belief === 'number'));
+  const after = [...list].reverse().find((e) => (until === null || ms(e.at) <= ms(until)) && (typeof e.after.hurt === 'number' || typeof e.after.belief === 'number'));
   return {
     before: { hurt: first?.before.hurt ?? null, belief: first?.before.belief ?? null },
     after: { hurt: after?.after.hurt ?? null, belief: after?.after.belief ?? null },
@@ -84,7 +87,7 @@ export function insultNumbers(s: Store, i: Insult) {
 /** The day an exercise was last finished. */
 export function lastDone(s: Store, ex: string): LocalDate | null {
   let at: string | null = null;
-  for (const e of s.entries) if (e.exerciseId === ex && e.finished && (!at || e.at > at)) at = e.at;
+  for (const e of s.entries) if (e.exerciseId === ex && e.finished && (!at || ms(e.at) > ms(at))) at = e.at;
   return at ? appDayOf(at) : null;
 }
 
@@ -105,6 +108,9 @@ export const nextPractice = (s: Store, today: LocalDate, another: number): strin
   const order = practiceOrder(s, today);
   return order[another % order.length];
 };
+
+/** "My reasons" has reasons in it: only then does Today offer to read them in the morning. */
+export const reasonsWritten = (s: Store): boolean => cardLines(s, REASONS).length > 0 || !!lastAnswer(s.entries, REASONS, 'reasons');
 
 /** The form a suggestion opens with: "Practise my sentence" once there is a calm sentence. */
 export function formFor(s: Store, ex: string): string | undefined {
