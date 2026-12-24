@@ -1,9 +1,9 @@
 // The {brackets} in exercise texts: your first name, the sentence of the old insult, your calm sentence, and so on.
 // Every text with a bracket has a wording for when the bracket is empty (the content files call it "empty"), so a sentence always reads well.
-import { CALM, TONIGHT } from '../content/exercises';
+import { CALM, PREPARE, TONIGHT } from '../content/exercises';
 import type { About, OpenExercise, Store } from '../data/schema';
-import { appDay, appDayOf, type LocalDate } from '../data/dates';
-import { asText, isEmpty, lastAnswer } from './exercise';
+import { appDay, appDayOf, ms, type LocalDate } from '../data/dates';
+import { asText, isEmpty, lastAnswer, linesOf } from './exercise';
 
 const insultOf = (s: Store, id: string | undefined) => (id ? s.insults.find((i) => i.id === id) : undefined);
 
@@ -18,6 +18,16 @@ export function aboutWords(s: Store, a: About | undefined, forInsult?: string): 
 
 /** The kept card (My reasons, My three lines), as lines. */
 export const cardLines = (s: Store, id: string): string[] => s.kept.find((k) => k.key === id && !k.removed)?.lines ?? [];
+
+/** Your three lines for a difficult moment, in any case: the ones you kept, or the ones you last wrote in "Get ready for a difficult moment".
+ *  The newest count, so what you changed afterwards is there too. */
+export function threeLines(s: Store): string[] {
+  const card = s.kept.find((k) => k.key === THREE.id && !k.removed);
+  const e = [...s.entries].reverse().find((x) => x.exerciseId === PREPARE && x.finished && x.answers.some((a) => a.step === 'change' || a.step === 'during'));
+  const written = e ? linesOf({ answers: Object.fromEntries(e.answers.map((a) => [a.step, a.value])) }, e.form === 'after' ? ['change'] : THREE.from) : [];
+  return card && (!e || !written.length || ms(card.updatedAt) >= ms(e.startedAt)) ? card.lines : written;
+}
+const THREE = { id: 'my-three-lines', from: ['task', 'can-do', 'during', 'was-there', 'next-time'] };
 
 /** Every bracket that can appear in an exercise, filled in for this moment. */
 export function tokens(s: Store, o: OpenExercise | null, now: Date, extra: Record<string, string> = {}): Record<string, string> {
@@ -39,18 +49,31 @@ export function tokens(s: Store, o: OpenExercise | null, now: Date, extra: Recor
     'feeling word': str('feeling-word'),
     situation: str('situation') || last(CALM, 'situation'),
     'my calm sentence': calm.trim(),
-    'during line': last('difficult-moment', 'during'),
-    'three lines': cardLines(s, 'my-three-lines').join('\n'),
+    'during line': last(PREPARE, 'during'),
+    'three lines': threeLines(s).join('\n'),
     time,
     ...extra,
   };
 }
 
 const BRACKET = /\{([a-z ]+)\}/g;
-/** Fills the brackets. If one of them stays empty and there is a wording for that case, that wording is used. */
-export function fillIn(text: string, values: Record<string, string>, empty?: string): string {
+/** Brackets that the app fills with its own words. All others hold words you typed. */
+const OF_THE_APP = ['rung', 'time'];
+/** Fills the brackets, in pieces, so that the screen can treat your own words as yours (not translated, covered words under a grey bar).
+ *  If a bracket stays empty and there is a wording for that case, that wording is used. */
+export function fillParts(text: string, values: Record<string, string>, empty?: string): { text: string; mine: boolean }[] {
   const missing = [...text.matchAll(BRACKET)].some((m) => (values[m[1]] ?? '') === '');
-  if (missing && empty !== undefined) return empty.replace(BRACKET, (_all, k: string) => values[k] ?? '');
-  return text.replace(BRACKET, (_all, k: string) => values[k] ?? '');
+  const use = missing && empty !== undefined ? empty : text;
+  const out: { text: string; mine: boolean }[] = [];
+  let at = 0;
+  for (const m of use.matchAll(BRACKET)) {
+    if (m.index > at) out.push({ text: use.slice(at, m.index), mine: false });
+    if (values[m[1]]) out.push({ text: values[m[1]], mine: !OF_THE_APP.includes(m[1]) });
+    at = m.index + m[0].length;
+  }
+  if (at < use.length) out.push({ text: use.slice(at), mine: false });
+  return out;
 }
+/** The same as plain text. */
+export const fillIn = (text: string, values: Record<string, string>, empty?: string): string => fillParts(text, values, empty).map((p) => p.text).join('');
 

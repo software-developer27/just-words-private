@@ -6,7 +6,7 @@ export const ABOUT: { heading: string; text: string[] }[] = [
   },
   {
     heading: 'How it works',
-    text: ['The main work is old insults, one at a time: you find the sentence an insult left behind, make it truer, and see a week later whether that held. Beside it runs a short practice for next time: one calm sentence, chosen silence, a long breath out, small steps out into life. When something happens during the day, the button at the top of Today gives you one minute, with nothing to type.'],
+    text: ['The main work is old insults, one at a time: you find the sentence an insult left behind, make it truer, and see a week later whether that held. Beside it runs a short practice for next time: one calm sentence, chosen silence, a long breath out, small steps out into life. When something happens during the day, the button at the top of the Today page gives you one minute, with nothing to type.'],
   },
   {
     heading: 'What it is built on',

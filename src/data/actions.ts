@@ -1,14 +1,14 @@
 // Every change to the data is a small function: old data in, new data out. Pages call them through update().
 import type { Exercise } from '../content/types';
-import { LIST, exerciseById, wayById } from '../content/exercises';
-import { answersOf, hasAnything, stepsOf, timesFinished, fieldsOf } from '../engine/exercise';
+import { LIST, MINUTE, PICTURE_WORK, exerciseById, wayById } from '../content/exercises';
+import { answersOf, asksFor, draftCounts, fieldsOf, formOf, hasAnything, keepTargets, keptNow, linesOf, relink, stepsOf, timesFinished } from '../engine/exercise';
 import { tokens, fillIn } from '../engine/tokens';
 import { canMatch, keyOf } from '../engine/covered';
-import { firstStep, stepAfter } from '../engine/insults';
+import { firstStep, stepAfter, wayStepOf } from '../engine/insults';
 import { VERSION } from '../config';
 import { addDays, appDay, daysBetween, isoLocal, ms, type Time } from './dates';
 import { mergeStores } from './merge';
-import type { About, Answer, DayCheck, Entry, For, Insult, Kept, LookBack, OpenExercise, Ratings, Store, Value } from './schema';
+import type { About, Answer, DayCheck, Draft, Entry, For, Insult, Kept, LookBack, OpenExercise, Pair, Ratings, Store, Value } from './schema';
 
 let counter = 0;
 /** Unique on this device, even within the same millisecond. */
@@ -96,37 +96,96 @@ export const skipMonth = (s: Store, id: string, now: Date) => changeInsult(s, id
 
 export interface StartWith { form?: string; part?: number; about?: About; for?: For; ladderEdit?: boolean }
 
-/** Starts an exercise. If another one is still open and has something in it, it is saved first, as "not finished". */
+/** A gap this long between two changes is a break: it does not count as time spent on the exercise. */
+const BREAK = 15 * 60_000;
+const spent = (from: Time, to: Date): number => { const gap = to.getTime() - ms(from); return gap > 0 && gap < BREAK ? gap : 0; };
+/** Time spent on the open exercise until now, without the breaks. An exercise from version 1.1 starts with its first minutes. */
+const activeUntil = (o: OpenExercise, now: Date): number => (o.active ?? spent(o.startedAt, new Date(ms(o.updatedAt)))) + spent(o.updatedAt, now);
+
+/** Another exercise begins: the open one waits. If it has something in it, it is saved as "not finished", and Today offers to carry on. */
+function putAside(s: Store, openExercise: Exercise | undefined, now: Date): Store {
+  const x = closeOpen(s, openExercise ?? exerciseById(s.open?.exerciseId ?? ''), false, now, true);
+  return x.open ? closeOpen(x, exerciseById(x.open.exerciseId), false, now, true) : x; // the one that waited beside the minute
+}
+
+/** Starts an exercise. Another one that is still open waits (see putAside). The minute after an insult closes nothing:
+ *  the open exercise waits beside it, and comes back when the minute is over. */
 export function startExercise(s: Store, ex: Exercise, now: Date, openExercise?: Exercise, w: StartWith = {}): Store {
-  const saved = closeOpen(s, openExercise, false, now);
+  const minute = ex.id === MINUTE;
+  const saved = minute ? { ...s, open: null } : putAside(s, openExercise, now);
   const t = isoLocal(now);
   const form = w.form ?? ex.forms?.[0]?.id;
+  const steps = stepsOf(ex, form, w.part);
   const o: OpenExercise = {
     exerciseId: ex.id, startedAt: t, round: timesFinished(saved, ex.id, form), place: 0, before: {}, after: {}, answers: {}, note: '', tags: [], timer: null, updatedAt: t,
+    active: 0, kept: [],
   };
   if (form) o.form = form;
   if (w.part) o.part = w.part;
   if (w.about) o.about = w.about;
   if (w.for) o.for = w.for;
-  if (w.ladderEdit) o.ladderEdit = true;
+  if (w.ladderEdit || (saved.ladder.length === 0 && steps.some((x) => x.do === 'ladder'))) o.ladderEdit = true;
+  o.asks = asksFor(ex, o);
+  if (minute && s.open) { const aside = s.open.exerciseId === MINUTE ? s.open.aside : s.open; if (aside) o.aside = aside; }
+  const given: Record<string, Value> = {};
   // Text that is already in a field (it may have brackets: your calm sentence, your three lines).
   const values = tokens(saved, o, now);
-  for (const st of stepsOf(ex, form, w.part)) for (const f of fieldsOf(st, {})) if (f.prefill) o.answers[f.id] = fillIn(f.prefill, values);
-  // A list that starts with what you wrote last time (My reasons).
-  for (const st of stepsOf(ex, form, w.part)) if (st.do === 'list' && st.fromLast) {
-    const last = [...saved.entries].reverse().find((e) => e.exerciseId === ex.id && e.answers.some((a) => a.step === st.id));
-    const v = last?.answers.find((a) => a.step === st.id)?.value;
-    if (Array.isArray(v) && v.every((x) => typeof x === 'string')) o.answers[st.id] = [...(v as string[])];
-  }
+  for (const st of steps) for (const f of fieldsOf(st, {})) if (f.prefill) given[f.id] = fillIn(f.prefill, values);
+  // Steps that start with what you wrote last time (My reasons, and the last line below them). They come from the same entry,
+  // so a line that you crossed out last time does not come back.
+  const again = steps.flatMap((st) => ((st.do === 'list' || st.do === 'write') && st.fromLast ? [st.id] : []));
+  const last = [...saved.entries].reverse().find((e) => e.exerciseId === ex.id && e.answers.some((a) => again.includes(a.step)));
+  for (const id of again) { const v = last?.answers.find((a) => a.step === id)?.value; if (v !== undefined) given[id] = v; }
+  if (Object.keys(given).length) { o.answers = { ...given }; o.given = given; }
   return { ...saved, open: o };
 }
 
+/** Carries on with an unfinished entry, on the screen where you stopped. The entry stays in My entries until you finish or close it. */
+export function carryOn(s: Store, id: string, now: Date): Store {
+  const e = s.entries.find((x) => x.id === id);
+  const ex = exerciseById(e?.exerciseId ?? '');
+  if (!e || !ex || e.finished || s.open?.entry === id) return s;
+  const saved = putAside(s, undefined, now);
+  const { round, place, answers, ...more } = e.resume ?? {
+    // Unfinished since version 1.1 or 1.0: it starts at its first screen, with everything that was written.
+    round: timesFinished(saved, ex.id, e.form), place: 0, answers: Object.fromEntries(e.answers.map((a) => [a.step, a.value])),
+  };
+  const o: OpenExercise = {
+    exerciseId: ex.id, startedAt: e.startedAt, round, place, before: e.before, after: e.after, answers, note: e.note, tags: e.tags, timer: null, updatedAt: isoLocal(now),
+    active: e.active ?? spent(e.startedAt, new Date(ms(e.at))), kept: [], entry: e.id, ...more,
+  };
+  if (e.form) o.form = e.form;
+  if (e.part) o.part = e.part;
+  if (e.about) o.about = e.about;
+  if (e.for) o.for = e.for;
+  if (e.meta) o.meta = e.meta;
+  o.asks ??= asksFor(ex, o);
+  return { ...saved, open: o };
+}
+
+/** "Close this exercise" for one that waits: Today no longer offers it. In My entries you can still carry on. */
+export const stopWaiting = (s: Store, id: string, now: Date): Store =>
+  ({ ...s, entries: s.entries.map((e) => { if (e.id !== id || !e.waiting) return e; const { waiting: _, ...x } = e; return { ...x, updatedAt: isoLocal(now) }; }) });
+
+/** For an exercise that was left open in version 1.1 (here, or in a backup): what its first screen asks for is decided now, once. There, the screen for the word
+ *  closed after the first letter; if you are still on the first screen, it asks for the word again, with what you typed. */
+export function settleOpen(s: Store): Store {
+  const o = s.open, ex = exerciseById(o?.exerciseId ?? '');
+  if (!o || o.asks || !ex) return s;
+  const word = !!o.for && (formOf(ex, o.form)?.about ?? ex.about) === 'word' && o.place === 0;
+  return { ...s, open: { ...o, asks: word ? 'word' : asksFor(ex, o) } };
+}
+
 /** Saves an exercise that was open somewhere else (in another window, or in a backup) as "not finished", so nothing written is lost.
- *  The exercise that is open here stays open. */
-export function keepAsUnfinished(s: Store, o: OpenExercise, now: Date): Store {
-  if (s.entries.some((e) => e.exerciseId === o.exerciseId && e.startedAt === o.startedAt)) return s;
-  const x = closeOpen({ ...s, open: o }, exerciseById(o.exerciseId), false, now);
-  return { ...x, open: s.open };
+ *  The exercise that is open here stays open. One that was finished in the meantime is left alone. */
+export function keepAsUnfinished(s: Store, open: OpenExercise, now: Date): Store {
+  const { aside, ...o } = open;
+  const mine = s.entries.find((e) => e.exerciseId === o.exerciseId && e.startedAt === o.startedAt);
+  let x = s;
+  if (!mine || (!mine.finished && ms(mine.updatedAt) < ms(o.updatedAt))) {
+    x = { ...closeOpen({ ...s, open: { ...o, ...(mine ? { entry: mine.id } : {}) } }, exerciseById(o.exerciseId), false, now, true), open: s.open };
+  }
+  return aside ? keepAsUnfinished(x, aside, now) : x;
 }
 
 /** "Add it to what is here": the backup is joined with this device. This device keeps its own settings, but takes the first name
@@ -135,11 +194,11 @@ export function addBackup(s: Store, incoming: Store, now: Date): Store {
   let x = mergeStores(s, incoming);
   if (s.open && incoming.open && s.open.startedAt !== incoming.open.startedAt) x = keepAsUnfinished(x, incoming.open, now);
   if (!s.settings.firstName.trim() && incoming.settings.firstName.trim()) x = setSettings(x, { firstName: incoming.settings.firstName, nameAsked: true });
-  return x;
+  return settleOpen(x);
 }
 
 export function changeOpen(s: Store, change: Partial<OpenExercise>, now: Date): Store {
-  return s.open ? { ...s, open: { ...s.open, ...change, updatedAt: isoLocal(now) } } : s;
+  return s.open ? { ...s, open: { ...s.open, ...change, active: activeUntil(s.open, now), updatedAt: isoLocal(now) } } : s;
 }
 
 export function setAnswer(s: Store, step: string, value: Value, now: Date): Store {
@@ -154,28 +213,86 @@ export function setRating(s: Store, when: 'before' | 'after', measure: string, n
   return s.open ? changeOpen(s, { [when]: { ...s.open[when], [measure]: n } }, now) : s;
 }
 
+// ---- small forms with their own button: what stands in them is kept while you type, and counts when you go on without the button
+
+/** Keeps what you type in a small form. null = the form was cancelled. key = "talk:questions", "own:gave", "ladder:ladder-words", "insult:about". */
+export function setDraft(s: Store, key: string, draft: Draft | null, now: Date): Store {
+  if (!s.open) return s;
+  const { [key]: _, ...others } = s.open.drafts ?? {};
+  return changeOpen(s, { drafts: draft ? { ...others, [key]: draft } : others }, now);
+}
+
+/** "Save", "Add" or "Say it" in a small form. The same happens when you go on, or close the exercise, with something in it (leaving). */
+export function commitDraft(s: Store, key: string, now: Date, leaving = false): Store {
+  const d = s.open?.drafts?.[key];
+  if (!s.open || !d) return s;
+  const [kind, target] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+  const text = (k: string) => (typeof d[k] === 'string' ? (d[k] as string).trim() : '');
+  const number = (k: string) => (typeof d[k] === 'number' ? (d[k] as number) : null);
+  const answer = s.open.answers[target];
+  if (kind === 'insult') {
+    if (!text('name')) return s; // an old insult needs a short name; a word alone stays in the form
+    const r = addInsult(setDraft(s, key, null, now), { name: text('name'), weight: number('weight'), word: text('word'), later: d.later === true }, now);
+    // You tapped another insult after you typed this one: this one goes on the list, and the exercise is about the one you tapped.
+    if (target === 'about') return leaving && (s.open.about?.insult || s.open.about?.unnamed) ? r.store : changeOpen(r.store, { about: { insult: r.id } }, now);
+    if (target.startsWith('oldlist-')) {
+      const step = target.slice(8), names = r.store.open!.answers[step];
+      return setAnswer(r.store, step, [...(Array.isArray(names) ? (names as string[]) : []), text('name')], now);
+    }
+    return setMeta(r.store, `listed-${target}`, text('name'), now);
+  }
+  const x = setDraft(s, key, null, now);
+  if (kind === 'talk' && text('text')) return setAnswer(x, target, [...(Array.isArray(answer) ? (answer as Pair[]) : []), { label: String(d.voice ?? ''), text: text('text') }], now);
+  if (kind === 'own' && text('text')) { const list = Array.isArray(answer) ? (answer as string[]) : []; return list.includes(text('text')) ? x : setAnswer(x, target, [...list, text('text')], now); }
+  if (kind === 'ladder' && text('word')) return addLadderWord(x, text('word'), number('weight'), now);
+  return x;
+}
+
+/** You leave a screen of the open exercise: small forms are added, and later answers follow a name or a sentence that you corrected. */
+export function leaveScreen(s: Store, ex: Exercise, now: Date): Store {
+  let x = s;
+  for (const key of Object.keys(s.open?.drafts ?? {})) if (draftCounts(ex, s.open!, key)) x = commitDraft(x, key, now, true);
+  const o = x.open;
+  if (!o) return x;
+  const n = relink(ex, o);
+  if (n === o) return x;
+  x = changeOpen(x, { answers: n.answers, linked: n.linked }, now);
+  for (const k of keepTargets(ex, x.open!)) if (k.from.some((id) => n.answers[id] !== o.answers[id]) && keptNow(x, k.key)) x = updateKept(x, k.key, linesOf(x.open!, k.from), now);
+  return x;
+}
+
 const plain = (v: Value | undefined) => (typeof v === 'string' ? v.trim() : '');
 
-/** Saves the open exercise as an entry. Nothing is saved if nothing was written.
+/** Saves the open exercise as an entry: finished, or "not finished" (with what is needed to carry on). Nothing is saved if nothing was written.
+ *  waiting = another exercise began: Today still offers to carry on.
  *  It also does what the exercise asks for: covers the words you typed, saves the sentence to the old insult, and moves the way on. */
-export function closeOpen(s: Store, ex: Exercise | undefined, finished: boolean, now: Date): Store {
-  const o = s.open;
-  if (!o) return s;
-  if (!finished && !hasAnything(ex, o)) return { ...s, open: null };
+export function closeOpen(s0: Store, ex: Exercise | undefined, finished: boolean, now: Date, waiting = false): Store {
+  if (!s0.open) return s0;
+  const back = s0.open.aside ?? null; // the exercise that waited beside the minute
+  if (!finished && !hasAnything(ex, s0.open)) return { ...(waiting || !s0.open.entry ? s0 : stopWaiting(s0, s0.open.entry, now)), open: back };
+  const s = ex ? leaveScreen(s0, ex, now) : s0;
+  const o = s.open!;
   const t = isoLocal(now), today = appDay(now);
   const values = tokens(s, o, now);
   // If a new version of the app no longer has this exercise, keep what was written anyway.
   const answers: Answer[] = ex ? answersOf(ex, o, (q) => fillIn(q, values)) : Object.entries(o.answers).map(([step, value]) => ({ step, ask: '', value }));
+  const old = o.entry ? s.entries.find((x) => x.id === o.entry) : undefined; // this one carries on an unfinished entry, and takes its place
+  const step = finished ? wayStepOf(s, o) : o.for;
   const e: Entry = {
-    id: newId(now), exerciseId: o.exerciseId, title: ex?.title ?? o.exerciseId, startedAt: o.startedAt, at: t, finished,
-    before: o.before, after: o.after, answers, note: o.note.trim(), tags: o.tags, version: VERSION, updatedAt: t,
+    id: old?.id ?? newId(now), exerciseId: o.exerciseId, title: ex?.title ?? o.exerciseId, startedAt: o.startedAt, at: t, finished,
+    before: o.before, after: o.after, answers, note: (old ?? o).note.trim(), tags: (old ?? o).tags, version: VERSION, updatedAt: t, active: activeUntil(o, now),
   };
   if (o.form) e.form = o.form;
   if (o.part) e.part = o.part;
   if (o.about) e.about = o.about;
-  if (o.for) e.for = o.for;
+  if (step) e.for = step;
   if (o.meta) e.meta = o.meta;
-  let next: Store = { ...s, open: null, entries: [...s.entries, e] };
+  if (!finished && ex) {
+    const { round, place, asks, ladderEdit, given, linked, kept, drafts } = o;
+    e.resume = { round, place, answers: o.answers, ...(asks ? { asks } : {}), ...(ladderEdit ? { ladderEdit } : {}), ...(given ? { given } : {}), ...(linked ? { linked } : {}), ...(kept?.length ? { kept } : {}), ...(drafts && Object.keys(drafts).length ? { drafts } : {}) };
+    if (waiting && ex.id !== MINUTE) e.waiting = true;
+  }
+  let next: Store = { ...s, open: back, entries: [...s.entries.filter((x) => x.id !== e.id), e] };
 
   // Covered words: what you typed in a covered field.
   for (const a of answers) if (a.covered && typeof a.value === 'string') next = coverWord(next, a.value, now);
@@ -189,44 +306,58 @@ export function closeOpen(s: Store, ex: Exercise | undefined, finished: boolean,
     }
   }
 
-  // My old insults, lightest first: the one you want to start with becomes the next one, if none is on its way.
-  if (finished && o.exerciseId === LIST && typeof o.meta?.next === 'string' && !next.insults.some((i) => i.state === 'next')) {
-    const chosen = next.insults.find((i) => i.id === o.meta!.next && i.state === 'list');
+  // Old insults, lightest first: the one you want to start with becomes the next one, if none is on its way.
+  if (finished && o.exerciseId === LIST && o.meta?.next && !next.insults.some((i) => i.state === 'next')) {
+    const chosen = next.insults.find((i) => i.id === o.meta!.next && i.state !== 'done');
     if (chosen) next = startWay(next, chosen.id, 'truer', now);
   }
 
-  // A way moves on; after its last step the insult rests for a week. Picture work also ends with a week of rest.
-  const f = o.for;
-  const insult = f ? next.insults.find((i) => i.id === f.insult) : undefined;
-  if (finished && f && insult) {
-    const rest = { state: 'resting' as const, restFrom: today, checkDue: addDays(today, 7), checkHidden: null };
-    if (f.kind === 'way' && insult.state === 'next' && f.step === insult.step) {
-      const r = stepAfter(insult, o.form);
-      next = changeInsult(next, insult.id, r.done ? { ...rest, step: r.step, firstWayDone: insult.firstWayDone ?? today } : { step: r.step }, now);
-    }
-    if (f.kind === 'pictures') next = changeInsult(next, insult.id, rest, now);
+  if (!finished) return next;
+  // A way moves on; after its last step the insult rests for a week. Picture work also ends with a week of rest, wherever you opened it;
+  // only an insult that is in the middle of a way stays where it is.
+  const rest = { state: 'resting' as const, restFrom: today, checkDue: addDays(today, 7), checkHidden: null };
+  const insult = next.insults.find((i) => i.id === (step?.insult ?? insultId));
+  if (insult && step?.kind === 'way' && insult.state === 'next' && step.step === insult.step) {
+    const r = stepAfter(insult, o.form);
+    next = changeInsult(next, insult.id, r.done ? { ...rest, step: r.step, firstWayDone: insult.firstWayDone ?? today } : { step: r.step }, now);
   }
+  if (insult && insult.state !== 'next' && PICTURE_WORK.includes(o.exerciseId)) next = changeInsult(next, insult.id, rest, now);
   return next;
 }
 
-/** What the last screen says after a step of a way. */
-export function wayMessage(before: Store, after: Store, entry: Entry): 'next' | 'rest' | null {
-  if (!entry.finished || entry.for?.kind !== 'way') return null;
-  const a = before.insults.find((i) => i.id === entry.for!.insult), b = after.insults.find((i) => i.id === entry.for!.insult);
+/** What the last screen says: the next step of the way is ready, the insult rests for a week, or the insult you chose has to wait
+ *  because another one is on its way. */
+export function doneMessage(before: Store, after: Store, entry: Entry): 'next' | 'rest' | 'waits' | null {
+  if (!entry.finished) return null;
+  if (entry.exerciseId === LIST) {
+    const chosen = after.insults.find((i) => i.id === entry.meta?.next);
+    return chosen && chosen.state !== 'next' && after.insults.some((i) => i.state === 'next') ? 'waits' : null;
+  }
+  const id = entry.for?.insult ?? entry.about?.insult;
+  const a = before.insults.find((i) => i.id === id), b = after.insults.find((i) => i.id === id);
   if (!a || !b) return null;
-  if (b.state === 'resting' && a.state !== 'resting') return 'rest';
-  return b.step !== a.step ? 'next' : null;
+  if (b.state === 'resting' && (a.state !== 'resting' || PICTURE_WORK.includes(entry.exerciseId ?? ''))) return 'rest';
+  return entry.for?.kind === 'way' && b.step !== a.step ? 'next' : null;
 }
 
 // ---- My own words
 
-/** "Keep this sentence": a copy goes to My own words. Tapping again takes it back. A card (My reasons) is replaced. */
+/** "Keep this sentence": a copy goes to My own words. Tapping again takes it back. A card (My reasons) is replaced;
+ *  taking it back brings the earlier card back. */
 export function toggleKeep(s: Store, k: Pick<Kept, 'key' | 'label' | 'lines' | 'exerciseId' | 'title'>, now: Date): Store {
   const t = isoLocal(now);
-  const mine = s.kept.find((x) => x.key === k.key);
-  if (mine && !mine.removed && s.open && ms(mine.updatedAt) >= ms(s.open.startedAt)) return { ...s, kept: s.kept.map((x) => (x.id === mine.id ? { ...x, removed: true, updatedAt: t } : x)) };
-  if (mine) return { ...s, kept: s.kept.map((x) => (x.id === mine.id ? { ...x, ...k, at: t, updatedAt: t, removed: false } : x)) };
-  return { ...s, kept: [...s.kept, { ...k, id: newId(now), at: t, updatedAt: t, removed: false }] };
+  const mine = s.kept.find((x) => x.key === k.key), on = keptNow(s, k.key);
+  let kept: Kept[];
+  if (!mine) kept = [...s.kept, { ...k, id: newId(now), at: t, updatedAt: t, removed: false }];
+  else {
+    const { previous, ...card } = mine;
+    const next: Kept = on ? (previous ? { ...card, ...previous, updatedAt: t } : { ...card, removed: true, updatedAt: t })
+      : { ...card, ...k, at: t, updatedAt: t, removed: false, ...(card.removed ? {} : { previous: { lines: card.lines, at: card.at } }) };
+    kept = s.kept.map((x) => (x.id === mine.id ? next : x));
+  }
+  if (!s.open) return { ...s, kept };
+  const before = s.open.kept ?? s.kept.filter((x) => keptNow(s, x.key)).map((x) => x.key);
+  return { ...s, kept, open: { ...s.open, kept: on ? before.filter((x) => x !== k.key) : [...before, k.key] } };
 }
 
 /** While you change a kept sentence in the exercise, the copy changes with it. */
@@ -273,8 +404,14 @@ export function changeEntry(s: Store, id: string, change: Partial<Pick<Entry, 'n
   return { ...s, entries: s.entries.map((e) => (e.id === id ? { ...e, ...change, updatedAt: isoLocal(now) } : e)) };
 }
 
+/** Deleting an unfinished entry also ends the open exercise that carries it on. Otherwise it would come back when that one is closed. */
 export function deleteEntry(s: Store, id: string): Store {
-  return { ...s, entries: s.entries.filter((e) => e.id !== id), deleted: [...s.deleted, id] };
+  const without = (o: OpenExercise | null | undefined): OpenExercise | null => {
+    if (!o || o.entry === id) return null;
+    const { aside, ...x } = o, keep = without(aside);
+    return keep ? { ...x, aside: keep } : aside ? x : o;
+  };
+  return { ...s, open: without(s.open), entries: s.entries.filter((e) => e.id !== id), deleted: [...s.deleted, id] };
 }
 
 export function setExerciseNote(s: Store, exerciseId: string, text: string, now: Date): Store {

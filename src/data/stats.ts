@@ -1,6 +1,6 @@
 // The numbers on the My changes page. No screen code here, so they are easy to test.
 import type { Entry, Store } from './schema';
-import { addDays, appDay, appDayOf, daysBetween, type LocalDate } from './dates';
+import { addDays, appDay, appDayOf, daysBetween, ms, type LocalDate } from './dates';
 
 export interface BeforeAfter { exerciseId: string; title: string; times: number; pairs: number; before: number; after: number }
 
@@ -36,6 +36,15 @@ export function lookBackDue(s: Store, every: number, now: Date): { first: boolea
   if (!start) return null;
   const days = daysBetween(start, appDay(now));
   return days >= every ? { first: !last, days } : null;
+}
+
+/** Everything is in one browser, so Today says it when the last backup is more than this many days old. */
+export const BACKUP_DAYS = 30;
+/** Is it time for a backup? Without one, the first entry counts. Nothing new since the last backup means no line. */
+export function backupDue(s: Store, now: Date): boolean {
+  const from = s.lastBackupAt ?? s.entries[0]?.startedAt ?? s.insults[0]?.createdAt, last = s.entries[s.entries.length - 1];
+  if (!from || daysBetween(appDayOf(from), appDay(now)) <= BACKUP_DAYS) return false;
+  return !s.lastBackupAt || (!!last && ms(last.at) > ms(s.lastBackupAt)) || s.days.some((d) => ms(d.updatedAt) > ms(s.lastBackupAt!));
 }
 
 /** 4 stays 4, and 4.25 becomes 4.3 */

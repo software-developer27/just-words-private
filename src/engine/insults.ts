@@ -1,6 +1,6 @@
-// Old insults, the ways through them, the questions after seven days, and the practice for next time. No screens here, so it is easy to test.
+// Old insults, the ways to work on them, the questions after seven days, and the practice for next time. No screens here, so it is easy to test.
 import { CALM, MONTH, PRACTICE, REASONS, exerciseById, wayById, type WayStep } from '../content/exercises';
-import type { Entry, Insult, Store } from '../data/schema';
+import type { Entry, For, Insult, OpenExercise, Store } from '../data/schema';
 import { appDayOf, daysBetween, ms, type LocalDate } from '../data/dates';
 import { lastAnswer } from './exercise';
 import { cardLines } from './tokens';
@@ -45,6 +45,22 @@ export function stepAfter(i: Insult, form: string | undefined): { step: number; 
   return { step, done: step >= w.steps.length };
 }
 
+/** Is this exercise the next step of the way of the insult it is about? Then it counts as that step, also when you opened it from Exercises. */
+export function wayStepOf(s: Store, o: Pick<OpenExercise, 'exerciseId' | 'form' | 'part' | 'about' | 'for'>): For | undefined {
+  if (o.for) return o.for;
+  const i = s.insults.find((x) => x.id === o.about?.insult);
+  const step = i?.state === 'next' ? wayById(i.way)?.steps[i.step] : undefined;
+  if (!i || !step || step.ex !== o.exerciseId) return undefined;
+  const fits = step.part ? o.form === 'all' || (o.form === step.form && (o.part ?? 1) === step.part) : !step.form || step.form === o.form;
+  return fits ? { insult: i.id, kind: 'way', step: i.step } : undefined;
+}
+
+/** The word you last typed in an exercise about this insult, so that the next step of the way does not ask for it again. */
+export function lastWord(s: Store, id: string): string {
+  const e = [...s.entries].reverse().find((x) => x.about?.word && (x.about.insult === id || x.for?.insult === id));
+  return e?.about?.word ?? '';
+}
+
 /** Rule 6: the two questions are due from day 7 after the last step, from 4:00. "Not now" hides them until the next day. */
 export function checkDue(s: Store, today: LocalDate): Insult | null {
   const due = s.insults.filter((i) => i.checkDue && i.checkDue <= today && i.checkHidden !== today && i.state !== 'later');
@@ -54,31 +70,34 @@ export function checkDue(s: Store, today: LocalDate): Insult | null {
 /** Entries about this insult, oldest first. */
 export const entriesAbout = (s: Store, id: string): Entry[] => s.entries.filter((e) => e.exerciseId && (e.about?.insult === id || e.for?.insult === id));
 
-/** Rule 7: "The same old insult, one month later" from day 30 after the first finished way, and once more from day 90,
- *  until it is done or skipped with "Not this time". Rule 3: never for an insult marked Later, or one that hurts 7 or more. */
+/** Rule 7: "The same old insult, one month later" from day 30 after the first finished way, and once more from day 90 (at least 30 days
+ *  after the first time), until it is done or skipped with "Not this time". Rule 3: never for an insult marked Later, or one that hurts 7 or more. */
 export function monthDue(s: Store, today: LocalDate): Insult | null {
   const due = s.insults.filter((i) => {
     if (!i.firstWayDone || i.state === 'later' || isHeavy(i)) return false;
-    const done = entriesAbout(s, i.id).filter((e) => e.exerciseId === MONTH && e.finished).length;
+    const done = entriesAbout(s, i.id).filter((e) => e.exerciseId === MONTH && e.finished);
     const days = daysBetween(i.firstWayDone, today);
     const skippedFrom = (n: number) => !!i.monthSkipped && daysBetween(i.firstWayDone!, i.monthSkipped) >= n;
-    return (done === 0 && days >= 30 && !skippedFrom(30)) || (done === 1 && days >= 90 && !skippedFrom(90));
+    if (done.length === 1 && daysBetween(appDayOf(done[0].at), today) < 30) return false;
+    return (done.length === 0 && days >= 30 && !skippedFrom(30)) || (done.length === 1 && days >= 90 && !skippedFrom(90));
   });
   return due.sort((a, b) => a.firstWayDone!.localeCompare(b.firstWayDone!))[0] ?? null;
 }
 
-/** For My changes: hurt and belief before, right after, and after seven days. */
-export function insultNumbers(s: Store, i: Insult) {
-  const list = entriesAbout(s, i.id);
+/** For My changes: hurt and belief before, right after, and after seven days. since = only the numbers from this app day on (the look back).
+ *  A check without any number counts as skipped, so it never takes the place of an earlier one. */
+export function insultNumbers(s: Store, i: Insult, since?: LocalDate) {
+  const list = entriesAbout(s, i.id).filter((e) => !since || appDayOf(e.at) >= since);
+  const checks = i.checks.filter((c) => (!since || appDayOf(c.at) >= since) && (c.hurt !== null || c.belief !== null));
   const first = list.find((e) => typeof e.before.hurt === 'number' || typeof e.before.belief === 'number');
-  const lastCheck = i.checks[i.checks.length - 1];
+  const lastCheck = checks[checks.length - 1];
   const until = lastCheck ? lastCheck.at : null;
   const after = [...list].reverse().find((e) => (until === null || ms(e.at) <= ms(until)) && (typeof e.after.hurt === 'number' || typeof e.after.belief === 'number'));
   return {
     before: { hurt: first?.before.hurt ?? null, belief: first?.before.belief ?? null },
     after: { hurt: after?.after.hurt ?? null, belief: after?.after.belief ?? null },
     seven: { hurt: lastCheck?.hurt ?? null, belief: lastCheck?.belief ?? null },
-    worked: list.length > 0 || i.checks.length > 0,
+    worked: list.length > 0 || checks.length > 0,
   };
 }
 

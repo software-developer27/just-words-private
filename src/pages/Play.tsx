@@ -4,59 +4,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { T, fill } from '../content/texts';
-import { exerciseById } from '../content/exercises';
+import { MINUTE, exerciseById } from '../content/exercises';
 import { MEASURES } from '../content/measures';
-import type { Exercise, Step } from '../content/types';
-import { changeOpen, closeOpen, setAnswer, setInsultState, setMeta, setRating, setSettings, startExercise, toggleKeep, updateKept, wayMessage } from '../data/actions';
-import type { Entry, OpenExercise, Store, Value } from '../data/schema';
-import { ms } from '../data/dates';
-import { aboutKindOf, answersOf, asText, fieldsOf, isEmpty, keepTargets, measuresFor, screensOf, stepsOf, timerKey, type Screen } from '../engine/exercise';
+import type { Step } from '../content/types';
+import {
+  changeOpen, closeOpen, commitDraft, doneMessage, leaveScreen, setAnswer, setDraft, setInsultState, setMeta, setRating, setSettings, startExercise, toggleKeep, updateKept,
+} from '../data/actions';
+import type { About, Entry, OpenExercise, Store, Value } from '../data/schema';
+import { aboutKindOf, fieldsOf, formOf, hasDraft, isEmpty, keepTargets, keptNow, linesOf, measuresFor, nextPart, stepsOf, timerKey, type Screen } from '../engine/exercise';
+import { aboveStep, earlierItems, screensNow } from '../engine/shown';
 import { aboutWords, tokens } from '../engine/tokens';
 import { useApp } from '../state/app';
 import { Btn, Scale, ThemeButton, ratingLines } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { AboutScreen } from '../ui/AboutScreen';
-import { ChooseStep, ListStep, OutsideStep, PickStep, PlanStep, RateStep, ReadStep, ViewsStep, WriteStep, rateRows, type Env } from '../ui/steps/writing';
+import { Covered } from '../ui/Covered';
+import { ChooseStep, ListStep, OutsideStep, PickStep, PlanStep, RateStep, ReadStep, Shown, ViewsStep, WriteStep, type Env } from '../ui/steps/writing';
 import { BreatheStep, Clock, TimerStep } from '../ui/steps/time';
 import { SortStep, TalkStep } from '../ui/steps/playing';
 import { BeatStep, ClosingStep, EarlierStep, LadderStep, OldListStep, WordStep } from '../ui/steps/word';
 
-const aboutKey = (a: OpenExercise['about']) => a?.insult ?? a?.sentence ?? a?.name ?? '';
-
-const linesOf = (o: OpenExercise, from: string[]) => from.flatMap((id) => { const v = o.answers[id]; return Array.isArray(v) ? (v as (string | { text: string })[]).map((x) => (typeof x === 'string' ? x : x.text)) : typeof v === 'string' ? [v] : []; }).map((x) => x.trim()).filter(Boolean);
-const keptNow = (s: Store, key: string) => s.kept.some((k) => k.key === key && !k.removed && !!s.open && ms(k.updatedAt) >= ms(s.open.startedAt));
-
-/** The label of a step or field in this exercise, for showing an earlier answer. */
-function labelOf(ex: Exercise, o: OpenExercise, id: string): string {
-  for (const s of stepsOf(ex, o.form, o.part)) {
-    if ('id' in s && s.id === id && 'ask' in s && s.ask) return typeof s.ask === 'string' ? s.ask : s.ask[0];
-    const f = fieldsOf(s, o.answers).find((x) => x.id === id);
-    if (f) return f.label ?? ('ask' in s && s.ask ? (typeof s.ask === 'string' ? s.ask : s.ask[0]) : '');
-  }
-  return '';
-}
-
-/** Earlier answers: from this time first, then from the newest entry of this exercise (about the same thing, if this one is about something). */
-function earlierOf(store: Store, ex: Exercise, o: OpenExercise, ids: string[], opts: { form?: string; sameAbout?: boolean; onlyBefore?: boolean } = {}) {
-  const out: { label: string; text: string; covered?: boolean }[] = [];
-  const key = aboutKey(o.about);
-  for (const id of ids) {
-    if (!opts.onlyBefore && !opts.form && !isEmpty(o.answers[id])) { out.push({ label: labelOf(ex, o, id), text: asText(o.answers[id]) }); continue; }
-    const e = [...store.entries].reverse().find((x) => x.exerciseId === ex.id && (!opts.form || x.form === opts.form)
-      && (!(opts.sameAbout ?? !!key) || aboutKey(x.about) === key) && x.answers.some((a) => a.step === id && !isEmpty(a.value)));
-    const a = e?.answers.find((x) => x.step === id);
-    if (a) out.push({ label: a.ask, text: asText(a.value), covered: a.covered });
-  }
-  return out;
-}
-
-function earlierItems(store: Store, ex: Exercise, o: OpenExercise, step: Extract<Step, { do: 'earlier' }>) {
-  if (step.insult) {
-    const i = store.insults.find((x) => x.id === (o.about?.insult ?? o.for?.insult));
-    return i ? [{ label: T.insults.sentence, text: i.sentence }, { label: T.insults.truer, text: i.truer }].filter((x) => x.text.trim()) : [];
-  }
-  return earlierOf(store, ex, o, step.from ?? [], { form: step.form, sameAbout: step.sameAbout, onlyBefore: true });
-}
+type Message = ReturnType<typeof doneMessage>;
 
 function NameAsk({ done }: { done: () => void }) {
   const { update } = useApp();
@@ -74,7 +42,7 @@ function NameAsk({ done }: { done: () => void }) {
   );
 }
 
-function Done({ entry, message }: { entry: Entry; message: 'next' | 'rest' | null }) {
+function Done({ entry, message }: { entry: Entry; message: Message }) {
   const h = useRef<HTMLHeadingElement>(null);
   useEffect(() => { scrollTo(0, 0); h.current?.focus(); }, []);
   const ex = exerciseById(entry.exerciseId ?? '');
@@ -85,6 +53,7 @@ function Done({ entry, message }: { entry: Entry; message: 'next' | 'rest' | nul
       <div className="play-body justify-center">
         <h1 ref={h} tabIndex={-1} className="!text-[1.5rem]">{head}</h1>
         <div className="stack" data-testid="done-ratings">
+          {message === 'waits' ? <p className="text-[1.15rem]" data-testid="done-waits">{T.play.waits}</p> : null}
           {ex?.end ? <p className="text-[1.15rem]">{ex.end}</p> : null}
           {ratingLines(ex ? measuresFor(ex, MEASURES) : MEASURES, entry.before, entry.after).map((l) => <p key={l}>{l}</p>)}
         </div>
@@ -97,54 +66,65 @@ function Done({ entry, message }: { entry: Entry; message: 'next' | 'rest' | nul
   );
 }
 
+/** What this exercise is about, above the numbers. The short name of an old insult is never covered, and in the exercises that work with a
+ *  word (7, 8 and 20) the word is there as you typed it. A sentence, or a few words of yours, keep their covered words under a grey bar. */
+function AboutLine({ store, open, openly }: { store: Store; open: OpenExercise; openly: boolean }) {
+  const shown = open.answers.show; // 20: the words that were on the screen
+  const words = Array.isArray(shown) ? (shown as string[]).join(', ') : aboutWords(store, open.about, open.for?.insult);
+  if (!words) return null;
+  const isName = !open.about?.sentence && !!(open.about?.insult ?? open.for?.insult);
+  const [before, after] = T.about.line.split('{what}');
+  return <p className="mine-line" translate="no" data-testid="about-line">{before}{openly || isName || Array.isArray(shown) ? words : <Covered text={words} />}{after}</p>;
+}
+
 export function Play() {
   const { store, update } = useApp();
   const nav = useNavigate();
   const body = useRef<HTMLDivElement>(null);
-  const [saved, setSaved] = useState<{ entry: Entry; message: 'next' | 'rest' | null } | null>(null);
+  const [saved, setSaved] = useState<{ entry: Entry; message: Message } | null>(null);
   const [stopping, setStopping] = useState(false);
   const [named, setNamed] = useState(false);
   const open = store.open;
   const ex = open ? exerciseById(open.exerciseId) : undefined;
   const values = useMemo(() => tokens(store, open, new Date()), [store, open]);
-  const shown = (s: Step) => {
-    if (!open || !ex) return true;
-    if (s.do === 'earlier') return earlierItems(store, ex, open, s).length > 0;
-    if (s.do === 'rate' && s.rows) return rateRows(s, { open, values }).length > 0;
-    return true;
-  };
-  const screens: Screen[] = ex && open ? screensOf(ex, MEASURES, { open, store }, shown) : [];
+  const screens: Screen[] = ex && open ? screensNow(store, ex, open, values) : [];
   const place = Math.min(open?.place ?? 0, Math.max(0, screens.length - 1));
+  const screen = screens[place] as Screen | undefined, last = place === screens.length - 1;
   const progress = fill(T.play.progress, { part: place + 1, parts: screens.length });
 
+  useEffect(() => { if (ex) document.title = `${ex.title}, ${progress.toLowerCase()}`; }, [ex, progress]);
+  // Another screen: from the top, and the keyboard starts there. Not when only the number of screens changes while you type,
+  // because that would take the cursor out of the field.
+  const here = !open || !ex ? '' : [open.startedAt, open.form, place, stopping ? 'stop' : screen?.kind === 'step' ? screen.index : screen?.kind].join('|');
   useEffect(() => {
-    if (!ex) return;
-    document.title = `${ex.title}, ${progress.toLowerCase()}`;
+    if (!here) return;
     scrollTo(0, 0);
     body.current?.focus({ preventScroll: true });
-  }, [ex, progress, stopping]);
+  }, [here]);
 
   if (saved) return <Done entry={saved.entry} message={saved.message} />;
   if (!open) return <Navigate to="/" replace />;
-  const later = () => nav('/');
   if (!ex) {
     return (
       <main id="main" className="play"><div className="play-body justify-center">
         <p className="ask">{T.play.gone}</p>
-        <button type="button" className="btn btn-main" onClick={() => { update((s, n) => closeOpen(s, undefined, false, n)); later(); }}>{T.play.doneToday}</button>
+        <button type="button" className="btn btn-main" onClick={() => { update((s, n) => closeOpen(s, undefined, false, n)); nav('/'); }}>{T.play.doneToday}</button>
       </div></main>
     );
   }
 
-  const screen = screens[place], last = place === screens.length - 1;
+  const minute = ex.id === MINUTE;
   const steps = stepsOf(ex, open.form, open.part);
-  const go = (to: number) => update((s, n) => changeOpen(s, { place: to, timer: null }, n));
+  // Leaving the minute in the middle ends it: what was open before it is open again, and the minute can always be started anew.
+  const later = () => { if (minute) update((s, n) => closeOpen(s, ex, false, n)); nav('/'); };
+  const go = (to: number) => update((s, n) => changeOpen(leaveScreen(s, ex, n), { place: to, timer: null }, n));
   const finish = () => {
     let before = store;
     const s = update((x, n) => { before = x; return closeOpen(x, ex, true, n); });
     const entry = s.entries[s.entries.length - 1];
-    setSaved({ entry, message: wayMessage(before, s, entry) });
+    setSaved({ entry, message: doneMessage(before, s, entry) });
   };
+  const next = () => (last ? finish() : go(place + 1));
   const oldScene = ex.oldScene === 'yes' || (ex.oldScene === 'if-old' && !!(open.about?.insult || open.for));
   const stop = () => { if (oldScene) setStopping(true); else later(); };
   const targets = keepTargets(ex, open);
@@ -157,17 +137,15 @@ export function Play() {
     }),
     setMeta: (k, v) => update((s, n) => setMeta(s, k, v, n)),
     setInsult: (id, state) => update((s, n) => setInsultState(s, id, state, n)),
-    go: (stepId: string) => {
-      const i = screens.findIndex((sc) => sc.kind === 'step' && 'id' in steps[sc.index] && (steps[sc.index] as { id?: string }).id === stepId);
-      if (i >= 0) go(i);
-      else { // a step that appears only after this choice: find it once the screens are known again
-        update((s, n) => {
-          const sc = screensOf(ex, MEASURES, { open: s.open!, store: s }, shown);
-          const j = sc.findIndex((x) => x.kind === 'step' && (steps[x.index] as { id?: string }).id === stepId);
-          return j >= 0 ? changeOpen(s, { place: j, timer: null }, n) : s;
-        });
-      }
-    },
+    setDraft: (key, d) => update((s, n) => setDraft(s, key, d, n)),
+    commit: (key) => update((s, n) => commitDraft(s, key, n)),
+    // The step may appear only after this choice, so the screens are counted again with what is chosen now.
+    go: (stepId: string) => update((s, n) => {
+      const x = leaveScreen(s, ex, n);
+      const i = screensNow(x, ex, x.open!).findIndex((sc) => sc.kind === 'step' && (steps[sc.index] as { id?: string }).id === stepId);
+      return i >= 0 ? changeOpen(x, { place: i, timer: null }, n) : x;
+    }),
+    next,
     later,
     stop,
     action: (a) => {
@@ -181,27 +159,28 @@ export function Play() {
       if (t) update((s, n) => toggleKeep(s, { key, label: t.label, lines: linesOf(s.open!, t.from), exerciseId: ex.id, title: ex.title }, n));
     },
     keyOf: (field) => `${open.startedAt}|${field}`,
-    earlier: (ids) => earlierOf(store, ex, open, ids),
+    above: (step) => aboveStep(store, ex, open, step),
   };
 
-  // The first name, asked once, for the exercises that speak to you by name.
+  // The first name, asked once, for the exercises that speak to you by name. The minute never asks: right after an insult, nothing to type.
   const askName = ex.name && !store.settings.firstName && !store.settings.nameAsked && !named && place === 0;
 
+  const kind = aboutKindOf(ex, open);
+  // An exercise in parts: which part it is, and with a new choice in "What is this about?" the next part for that insult.
+  const form = formOf(ex, open.form);
+  const partLine = form?.parts ? fill(T.today.part, { n: open.part ?? 1, total: form.parts.length }) : '';
+  const setAbout = (a: About | undefined) => update((s, n) => changeOpen(s, { about: a, ...(form?.parts && !open.for ? { part: nextPart(s, ex, form, a) } : {}) }, n));
+
   const measures = measuresFor(ex, MEASURES, screen?.kind === 'before' ? 'before' : 'after');
-  const aboutLine = (() => {
-    const shownWords = open.answers.show;
-    const words = Array.isArray(shownWords) ? (shownWords as string[]).join(', ') : aboutWords(store, open.about, open.for?.insult);
-    return words ? fill(T.about.line, { what: words }) : '';
-  })();
   const numbers = (when: 'before' | 'after') => (
     <>
       <h2 className="muted !text-base">{when === 'before' ? T.play.before : T.play.after}</h2>
-      {aboutLine ? <p className="mine-line" translate="no" data-testid="about-line">{aboutLine}</p> : null}
+      <AboutLine store={store} open={open} openly={kind === 'word' || !!open.about?.word} />
       {measures.map((m) => (
         <Scale key={m.id} id={m.id} ask={m.ask} below={m.below} low={m.low} high={m.high} value={open[when][m.id]} big canSkip={false}
           onPick={(n) => update((s, x) => setRating(s, when, m.id, n, x))} />
       ))}
-      <button type="button" className="btn btn-text self-start" onClick={() => { update((s, x) => { let y = s; for (const m of measures) y = setRating(y, when, m.id, null, x); return y; }); if (!last) go(place + 1); else finish(); }} data-testid="skip-numbers">{T.play.skipNumbers}</button>
+      <button type="button" className="btn btn-text self-start" onClick={() => { update((s, x) => { let y = s; for (const m of measures) y = setRating(y, when, m.id, null, x); return y; }); next(); }} data-testid="skip-numbers">{T.play.skipNumbers}</button>
     </>
   );
 
@@ -232,44 +211,42 @@ export function Play() {
 
   const current = screen?.kind === 'step' ? steps[screen.index] : undefined;
   const empty = current ? (fieldsOf(current, open.answers).length ? fieldsOf(current, open.answers).every((f) => isEmpty(open.answers[f.id])) : isEmpty(open.answers[(current as { id?: string }).id ?? ''])) : false;
-  const kind = aboutKindOf(ex, open);
   const needsWord = screen?.kind === 'about' && kind === 'word' && !open.about?.word?.trim();
-  const nextWord = current?.optional && empty ? T.play.skip : last ? T.play.finish : T.play.next;
+  const nextWord = current?.optional && empty && !hasDraft(ex, open) ? T.play.skip : last ? T.play.finish : T.play.next;
 
   return (
     <main id="main" tabIndex={-1} className="play outline-none" data-page="play">
       <div className="play-top">
         <button type="button" className="icon-btn -ml-3" onClick={stop} aria-label={T.play.stop} title={T.play.stop} data-testid="stop"><Icon name="close" /></button>
-        <h1>{ex.title}</h1>
+        <h1>{ex.title}{partLine && screen?.kind !== 'about' ? <span className="block muted font-normal" data-testid="part-line">{partLine}</span> : null}</h1>
         <ThemeButton />
       </div>
       <div className="path" aria-hidden="true">{screens.map((_, i) => <span key={i} className={i <= place ? 'done' : ''} />)}</div>
       {ex.clock && !stopping ? <Clock minutes={ex.clock} id="exercise" since={open.startedAt} /> : null}
       <div ref={body} tabIndex={-1} role="group" aria-label={progress} className="play-body" data-testid="play-body"
-        data-kind={stopping ? 'closing' : askName ? 'name' : screen?.kind === 'step' ? steps[screen.index].do : screen?.kind}>
+        data-kind={stopping ? 'closing' : askName ? 'name' : current ? current.do : screen?.kind}>
         {stopping ? <ClosingStep />
           : askName ? <NameAsk done={() => setNamed(true)} />
-          : screen?.kind === 'about' ? <AboutScreen ex={ex} kind={kind} store={store} about={open.about} set={(a) => update((s, n) => changeOpen(s, { about: a }, n))} />
+          : screen?.kind === 'about' ? <AboutScreen kind={kind} env={env} set={setAbout} part={partLine} />
           : screen?.kind === 'before' ? numbers('before')
           : screen?.kind === 'after' ? numbers('after')
-          : screen?.kind === 'step' ? <div key={`${screen.index}-${open.form}-${open.part}`} className="contents">{stepScreen(steps[screen.index], screen.index)}</div>
-          : null}
+          : screen?.kind === 'step' && current ? (
+            <div key={`${screen.index}-${open.form}-${open.part}`} className="contents">
+              {/* What this screen asks you to read or say stands above it. Steps to read and to write place it themselves. */}
+              {current.do === 'read' || current.do === 'write' ? null : <Shown items={env.above(current)} />}
+              {stepScreen(current, screen.index)}
+            </div>
+          ) : null}
       </div>
       <div className="play-foot">
         {stopping ? <button type="button" className="btn btn-main" onClick={later} data-testid="stop-for-now">{T.play.stopForNow}</button>
           : askName ? null : (
             <>
               {place > 0 ? <button type="button" className="btn btn-line" onClick={() => go(place - 1)} data-testid="back">{T.play.back}</button> : <span className="flex-1" />}
-              <button type="button" className="btn btn-main" disabled={needsWord} onClick={last ? finish : () => go(place + 1)} data-testid="next">{nextWord}</button>
+              <button type="button" className="btn btn-main" disabled={needsWord} onClick={next} data-testid="next">{nextWord}</button>
             </>
           )}
       </div>
     </main>
   );
 }
-
-/** True if there is something to finish here: used by the Today page. */
-export const somethingWritten = (open: OpenExercise): boolean => {
-  const ex = exerciseById(open.exerciseId);
-  return ex ? answersOf(ex, open).length > 0 : true;
-};

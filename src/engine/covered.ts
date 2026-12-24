@@ -1,13 +1,15 @@
 // Covered words: a hurtful word you typed is drawn as a grey bar everywhere outside the step where you work with it.
-// Matching: the whole word, not case-sensitive, 2 letters or more. A field with more than four words is covered as a whole
-// in its own entry, but it is not looked for in other entries.
+// Matching: the whole word, not case-sensitive, 2 letters or more. Signs at its ends do not count: "Silly cow!" also covers "silly cow".
+// A field with more than four words is covered as a whole in its own entry, but it is not looked for in other entries.
 import type { CoveredWord } from '../data/schema';
 
 export const MOST_WORDS = 4;
 export const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+/** The word without "!", ".", quotation marks and the like at its ends. */
+const bare = (s: string) => s.replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
 /** Can this text be looked for in other entries? */
-export const canMatch = (s: string) => { const t = s.trim(); return wordCount(t) >= 1 && wordCount(t) <= MOST_WORDS && [...t].filter((c) => /\p{L}|\p{N}/u.test(c)).length >= 2; };
-export const keyOf = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+export const canMatch = (s: string) => { const t = bare(s); return wordCount(t) >= 1 && wordCount(t) <= MOST_WORDS && [...t].filter((c) => /\p{L}|\p{N}/u.test(c)).length >= 2; };
+export const keyOf = (s: string) => bare(s).replace(/\s+/g, ' ').toLocaleLowerCase();
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

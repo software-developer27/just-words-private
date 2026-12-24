@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 import { T, fill } from '../content/texts';
 import type { Measure } from '../content/types';
 import type { Ratings } from '../data/schema';
-import { setSettings } from '../data/actions';
+import { markBackup, setSettings } from '../data/actions';
+import { backupName, makeBackup } from '../data/backup';
 import { useApp } from '../state/app';
 import { Icon } from './icons';
 
@@ -40,15 +41,16 @@ export function ThemeButton() {
 
 // ---- pages
 
-/** Every page has one heading, which gets the focus when the page opens, so screen readers say where you are. */
-export function Page({ title, children, back, name, wide }: { title: string; children: ReactNode; back?: { to: string; label: string }; name: string; wide?: boolean }) {
+/** Every page has one heading, which gets the focus when the page opens, so screen readers say where you are.
+ *  mine = the heading is a name you typed: the browser does not translate it. */
+export function Page({ title, children, back, name, wide, mine }: { title: string; children: ReactNode; back?: { to: string; label: string }; name: string; wide?: boolean; mine?: boolean }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => { scrollTo(0, 0); h1.current?.focus({ preventScroll: true }); document.title = title; }, [title]);
   return (
     <main id="main" tabIndex={-1} className={`page outline-none${wide ? ' wide' : ''}`} data-page={name}>
       <div className="stack">
         {back ? <Link to={back.to} className="btn btn-text self-start -ml-1"><Icon name="back" size={20} />{back.label}</Link> : null}
-        <div className="page-top"><h1 ref={h1} tabIndex={-1}>{title}</h1><ThemeButton /></div>
+        <div className="page-top"><h1 ref={h1} tabIndex={-1} translate={mine ? 'no' : undefined}>{title}</h1><ThemeButton /></div>
       </div>
       {children}
     </main>
@@ -67,7 +69,11 @@ export function Btn({ look = 'line', children, onClick, disabled, id }: { look?:
 // ---- choices
 
 /** Arrow keys move between the choices and choose; this is how radio buttons work everywhere. */
-export function arrowKeys(e: KeyboardEvent<HTMLElement>) {
+export const arrowKeys = (e: KeyboardEvent<HTMLElement>) => moveTo(e)?.click();
+/** Where an answer goes on at once, or does something, the arrow keys only move to it. Enter (or Space) chooses it. */
+export const arrowsOnly = (e: KeyboardEvent<HTMLElement>) => { moveTo(e); };
+
+function moveTo(e: KeyboardEvent<HTMLElement>): HTMLElement | undefined {
   const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
   if (!step) return;
   const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]'));
@@ -76,7 +82,7 @@ export function arrowKeys(e: KeyboardEvent<HTMLElement>) {
   e.preventDefault();
   const next = items[(i + step + items.length) % items.length];
   next.focus();
-  next.click();
+  return next;
 }
 
 /** A short row with one choice, for example Day / Night. */
@@ -100,22 +106,22 @@ export function Choice<V extends string>({ label, value, options, onPick, id, ch
 
 const NUMBERS = Array.from({ length: 11 }, (_, i) => i);
 
-/** onPick also says whether the number was tapped. With the arrow keys (tapped = false) people go through several numbers before they decide. */
-export function Scale({ ask, below, low, high, value, onPick, canSkip = true, id, big }: { ask: string; below?: string; low: string; high: string; value: number | null | undefined; onPick: (n: number | null, tapped: boolean) => void; canSkip?: boolean; id: string; big?: boolean }) {
+/** goesOn = the screen goes on as soon as a number is chosen, so the arrow keys only move. */
+export function Scale({ ask, below, low, high, value, onPick, canSkip = true, id, big, goesOn }: { ask: ReactNode; below?: string; low: string; high: string; value: number | null | undefined; onPick: (n: number | null) => void; canSkip?: boolean; id: string; big?: boolean; goesOn?: boolean }) {
   const askId = `scale-${id}`;
   return (
     <div className="stack" data-testid={`scale-${id}`}>
       <p id={askId} className={big ? 'ask' : 'font-semibold'}>{ask}</p>
       {below ? <p className="muted -mt-1">{below}</p> : null}
-      <div className="scale" role="radiogroup" aria-labelledby={askId} onKeyDown={arrowKeys}>
+      <div className="scale" role="radiogroup" aria-labelledby={askId} onKeyDown={goesOn ? arrowsOnly : arrowKeys}>
         {NUMBERS.map((n) => (
           <button key={n} type="button" role="radio" aria-checked={value === n} tabIndex={value === n || (typeof value !== 'number' && n === 0) ? 0 : -1}
-            aria-label={n === 0 ? `0, ${low}` : n === 10 ? `10, ${high}` : undefined} onClick={(e) => onPick(n, e.detail > 0)} data-testid={`${id}-${n}`}>{n}</button>
+            aria-label={n === 0 ? `0, ${low}` : n === 10 ? `10, ${high}` : undefined} onClick={() => onPick(n)} data-testid={`${id}-${n}`}>{n}</button>
         ))}
       </div>
       <div className="scale-ends"><span>0 = {low}</span><span>10 = {high}</span></div>
       {canSkip ? (
-        <button type="button" className="btn btn-text self-start" aria-pressed={value === null} onClick={(e) => onPick(null, e.detail > 0)} data-testid={`${id}-skip`}>
+        <button type="button" className="btn btn-text self-start" aria-pressed={value === null} onClick={() => onPick(null)} data-testid={`${id}-skip`}>
           {value === null ? T.rating.skipped : T.rating.skip}
         </button>
       ) : null}
@@ -146,4 +152,10 @@ export function saveFile(name: string, content: string, type: string) {
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/** "Save a backup": in Settings, and at the bottom of Today when the last one is more than a month old. */
+export function useSaveBackup(): () => void {
+  const { update } = useApp();
+  return () => { update((s, now) => { const x = markBackup(s, now); saveFile(backupName(now), makeBackup(x, now), 'application/json'); return x; }); };
 }

@@ -6,11 +6,11 @@ export const ENOUGH_TIMES = 5;
 
 export const MEASURES: Measure[] = [
   {
-    id: 'hurt', name: 'How much it hurt', ask: 'How much do these words hurt right now?',
-    low: 'not at all', high: 'as much as they possibly could', better: 'lower', when: ['exercise'],
+    id: 'hurt', name: 'How much it hurt', ask: 'How much does this hurt right now?',
+    low: 'not at all', high: 'as much as it possibly could', better: 'lower', when: ['exercise'],
   },
   {
-    id: 'belief', name: 'How true it felt', ask: 'How much do you believe them right now?', below: 'Not what you know, but how true it feels.',
+    id: 'belief', name: 'How true it felt', ask: 'How true does it feel right now?', below: 'Not what you know, but how it feels.',
     low: 'not at all', high: 'completely', better: 'lower', when: ['exercise'],
   },
   {

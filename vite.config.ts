@@ -3,7 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
-import { T } from './src/content/texts';
+import { MINUTE_ON_ICON, T } from './src/content/texts';
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const pkg = read('./package.json') as { version: string };
@@ -50,8 +50,8 @@ export default defineConfig({
         display: 'standalone',
         background_color: app.backgroundColor,
         theme_color: app.themeColor,
-        // A long press on the app icon (Android): "One minute after an insult" opens the minute at once.
-        shortcuts: [{ name: T.today.minute, short_name: T.today.minute, url: './#/minute', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] }],
+        // A long press on the app icon (Android): "A calm minute" opens the minute at once.
+        shortcuts: [{ name: T.today.minute, short_name: MINUTE_ON_ICON, url: './#/minute', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] }],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

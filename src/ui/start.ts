@@ -3,26 +3,28 @@ import { useNavigate } from 'react-router-dom';
 import { exerciseById } from '../content/exercises';
 import type { Exercise } from '../content/types';
 import { startExercise, type StartWith } from '../data/actions';
-import type { About, Insult } from '../data/schema';
+import type { About, Insult, Store } from '../data/schema';
 import { formOf } from '../engine/exercise';
-import { nextStep } from '../engine/insults';
+import { lastWord, nextStep } from '../engine/insults';
 import { useApp } from '../state/app';
 
-/** What an exercise about this insult is about: the insult, and its word or sentence where the exercise works with them. */
-export function aboutInsult(ex: Exercise, i: Insult, form?: string): About {
+/** What an exercise about this insult is about: the insult, and its word or sentence where the exercise works with them.
+ *  The word can also come from the step before: you type it only once in a way. */
+export function aboutInsult(s: Store, ex: Exercise, i: Insult, form?: string): About {
   const kind = formOf(ex, form)?.about ?? ex.about;
   const a: About = { insult: i.id };
-  if (kind === 'word' && i.word) a.word = i.word;
+  const word = i.word || lastWord(s, i.id);
+  if (kind === 'word' && word) a.word = word;
   if (kind === 'sentence' && i.sentence) a.sentence = i.sentence;
   return a;
 }
 
 /** The start of the next step of the way of this insult. */
-export function wayStart(i: Insult, wide: boolean): { ex: string; with: StartWith } | null {
+export function wayStart(s: Store, i: Insult, wide: boolean): { ex: string; with: StartWith } | null {
   const n = nextStep(i, wide);
   const ex = n ? exerciseById(n.step.ex) : undefined;
   if (!n || !ex) return null;
-  return { ex: ex.id, with: { form: n.step.form, part: n.step.part, for: { insult: i.id, kind: 'way', step: n.index }, about: aboutInsult(ex, i, n.step.form) } };
+  return { ex: ex.id, with: { form: n.step.form, part: n.step.part, for: { insult: i.id, kind: 'way', step: n.index }, about: aboutInsult(s, ex, i, n.step.form) } };
 }
 
 /** On a computer (wider than 900 px) the long forms come first, and the way offers "All at once". */
@@ -39,13 +41,14 @@ export function exerciseLink(ex: string, w: StartWith = {}): string {
   return `/exercise/${ex}${s ? `?${s}` : ''}`;
 }
 
+/** replace = the exercise takes the place of this address, so "Back" does not start it again (the shortcut on the app icon). */
 export function useStart() {
   const { update } = useApp();
   const nav = useNavigate();
-  return (id: string, w: StartWith = {}) => {
+  return (id: string, w: StartWith = {}, replace = false) => {
     const ex = exerciseById(id);
     if (!ex) return;
-    update((s, now) => startExercise(s, ex, now, s.open ? exerciseById(s.open.exerciseId) : undefined, w));
-    nav('/do');
+    update((s, now) => startExercise(s, ex, now, undefined, w));
+    nav('/do', { replace });
   };
 }

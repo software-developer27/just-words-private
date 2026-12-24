@@ -13,7 +13,7 @@ import { checkDue, monthDue, reasonsWritten } from '../src/engine/insults';
 import { keepTargets, sameOpen } from '../src/engine/exercise';
 import { fillIn, tokens } from '../src/engine/tokens';
 import { exerciseById } from '../src/content/exercises';
-import { hurtsLine } from '../src/pages/OldInsults';
+import { hurtsLine } from '../src/ui/hurts';
 
 const at = (s: string) => new Date(s.replace(' ', 'T') + ':00'); // in the time zone of the test
 const fresh = () => emptyStore(isoLocal(at('2026-12-14 09:00')));
@@ -210,7 +210,7 @@ test('"Read my reasons" only once there are reasons', () => {
   assert.equal(reasonsWritten(s), true);
 });
 
-test('My old insults: no broken "out of 10 on" line when the date is missing', () => {
+test('Old insults: no broken "out of 10 on" line when the date is missing', () => {
   const r = act.addInsult(fresh(), { name: 'x', weight: 5 }, at('2026-12-14 09:00'));
   assert.equal(hurtsLine({ ...r.store.insults[0], weightAt: null }), '');
   assert.match(hurtsLine(r.store.insults[0]), /5 out of 10/);

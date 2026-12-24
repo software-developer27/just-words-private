@@ -73,7 +73,7 @@ test('saving: unreadable data is never overwritten; a copy is kept when somethin
   const l = loadFrom(kv, now);
   assert.equal(l.status === 'ok' && l.leftOut, 1);
   assert.equal(kv.getItem(OLD_COPY_KEY), raw);
-  assert.equal(saveTo({ ...memoryKV(), setItem: () => { throw new Error('full'); } }, fresh()), false);
+  assert.equal(saveTo({ ...memoryKV(), setItem: () => { throw new Error('full'); } }, fresh()), null, 'null = it was not saved');
 });
 
 test('an exercise: saved as you go, finished as one entry, with the question next to each answer', () => {

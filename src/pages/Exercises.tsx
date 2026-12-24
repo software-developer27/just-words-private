@@ -1,4 +1,4 @@
-// The exercise box: "What is happening?", nine groups. Each shows at most four exercises at first; "More for this" opens the rest.
+// The exercise box: "What is happening?", ten groups. Each shows at most four exercises at first; "More exercises" opens the rest.
 // At the bottom: all exercises, A to Z.
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -35,21 +35,22 @@ function Row({ item }: { item: BoxItem }) {
 
 export function Exercises() {
   const [q] = useSearchParams();
-  const [more, setMore] = useState<number[]>(q.get('group') === 'old' ? [7] : []);
-  useEffect(() => { if (q.get('group') === 'old') document.getElementById('box-7')?.scrollIntoView(); }, [q]);
+  const group = q.get('group');
+  const [more, setMore] = useState<string[]>(group ? [group] : []);
+  useEffect(() => { if (group) document.getElementById(`box-${group}`)?.scrollIntoView(); }, [group]);
   const all = [...EXERCISES].sort((a, b) => a.title.localeCompare(b.title));
   return (
     <Page title={T.exercises.title} name="exercises" wide>
       <h2 className="ask">{T.exercises.ask}</h2>
       <div className="toc">
-        {BOX.map((g, i) => {
-          const open = more.includes(i);
+        {BOX.map((g) => {
+          const open = more.includes(g.id);
           const items = [...g.first, ...(open ? g.more : [])];
           return (
-            <section key={g.title} id={`box-${i}`} aria-labelledby={`g-${i}`}>
-              <h2 id={`g-${i}`} className="pb-2">{g.title}</h2>
+            <section key={g.id} id={`box-${g.id}`} aria-labelledby={`g-${g.id}`}>
+              <h2 id={`g-${g.id}`} className="pb-2">{g.title}</h2>
               <ul>{items.map((it, k) => <Row key={k} item={it} />)}</ul>
-              {g.more.length && !open ? <button type="button" className="btn btn-text" onClick={() => setMore([...more, i])} data-testid={`more-${i}`}>{T.exercises.more}</button> : null}
+              {g.more.length && !open ? <button type="button" className="btn btn-text" onClick={() => setMore([...more, g.id])} data-testid={`more-${g.id}`}>{T.exercises.more}</button> : null}
             </section>
           );
         })}

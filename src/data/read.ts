@@ -2,10 +2,11 @@
 // and an entry that cannot be read is left out and counted. One bad entry never locks you out of the app.
 import {
   emptySettings, emptyStore, SCHEMA_VERSION,
-  type About, type Answer, type Check, type CoveredWord, type DayCheck, type Entry, type For, type Insult, type Kept, type LadderWord,
-  type LookBack, type OpenExercise, type Pair, type Ratings, type Settings, type Store, type Value,
+  type About, type Answer, type Check, type CoveredWord, type DayCheck, type Draft, type Entry, type For, type Insult, type Kept, type LadderWord,
+  type LookBack, type OpenExercise, type Pair, type Ratings, type Resume, type Settings, type Store, type Value,
 } from './schema';
-import { isLocalDate, isTime, type LocalDate, type Time } from './dates';
+import { isLocalDate, isTime, ms, type LocalDate, type Time } from './dates';
+import { keyOf } from '../engine/covered';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -81,9 +82,30 @@ function extras(v: Obj) {
   return out;
 }
 
+const values = (v: unknown): Record<string, Value> => {
+  const out: Record<string, Value> = {};
+  if (isObj(v)) for (const [k, a] of Object.entries(v)) { const val = value(a); if (val !== null) out[k] = val; }
+  return out;
+};
+const ASKS = ['old', 'today', 'old-or-today', 'word', 'sentence', 'none'] as const;
+
+/** The parts of an open exercise that came with version 1.2. An unfinished entry keeps them too, so that you can carry on. */
+function since12(v: Obj): Omit<Resume, 'round' | 'place' | 'answers'> {
+  const out: Omit<Resume, 'round' | 'place' | 'answers'> = {};
+  if (ASKS.includes(v.asks as (typeof ASKS)[number])) out.asks = v.asks as (typeof ASKS)[number];
+  if (v.ladderEdit === true) out.ladderEdit = true;
+  if (isObj(v.given)) out.given = values(v.given);
+  if (isObj(v.linked)) out.linked = Object.fromEntries(Object.entries(v.linked).map(([k, x]) => [k, texts(x)]));
+  if (Array.isArray(v.kept)) out.kept = texts(v.kept);
+  if (isObj(v.drafts)) out.drafts = Object.fromEntries(Object.entries(v.drafts).filter((x): x is [string, Obj] => isObj(x[1])).map(([k, d]) =>
+    [k, Object.fromEntries(Object.entries(d).filter(([, x]) => ['string', 'number', 'boolean'].includes(typeof x))) as Draft]));
+  return out;
+}
+const place = (v: unknown) => Math.max(0, Math.floor(num(v, 0)));
+
 function entry(v: unknown): Entry | null {
   if (!isObj(v) || !text(v.id) || !isTime(v.at)) return null;
-  return {
+  const e: Entry = {
     ...v,
     id: text(v.id), exerciseId: typeof v.exerciseId === 'string' ? v.exerciseId : null, title: text(v.title),
     startedAt: time(v.startedAt, v.at), at: v.at, finished: v.finished !== false,
@@ -91,6 +113,11 @@ function entry(v: unknown): Entry | null {
     note: text(v.note), tags: texts(v.tags), version: text(v.version), updatedAt: time(v.updatedAt, v.at),
     ...extras(v),
   };
+  if ('active' in v && !(typeof v.active === 'number' && v.active >= 0)) delete e.active;
+  if ('waiting' in v && v.waiting !== true) delete e.waiting;
+  if (isObj(v.resume)) e.resume = { round: num(v.resume.round, 0), place: place(v.resume.place), answers: values(v.resume.answers), ...since12(v.resume) };
+  else if ('resume' in v) delete e.resume;
+  return e;
 }
 
 function day(v: unknown): DayCheck | null {
@@ -111,17 +138,18 @@ function lookBack(v: unknown): LookBack | null {
 
 function open(v: unknown): OpenExercise | null {
   if (!isObj(v) || !text(v.exerciseId) || !isTime(v.startedAt)) return null;
-  const ans: Record<string, Value> = {};
-  if (isObj(v.answers)) for (const [k, a] of Object.entries(v.answers)) { const val = value(a); if (val !== null) ans[k] = val; }
   const t = v.timer;
   const o: OpenExercise = {
-    exerciseId: text(v.exerciseId), startedAt: v.startedAt, round: num(v.round, 0), place: Math.max(0, Math.floor(num(v.place, 0))),
-    before: ratings(v.before), after: ratings(v.after), answers: ans, note: text(v.note), tags: texts(v.tags),
+    exerciseId: text(v.exerciseId), startedAt: v.startedAt, round: num(v.round, 0), place: place(v.place),
+    before: ratings(v.before), after: ratings(v.after), answers: values(v.answers), note: text(v.note), tags: texts(v.tags),
     timer: isObj(t) && text(t.step) ? { step: text(t.step), total: num(t.total, 0), endsAt: typeof t.endsAt === 'number' ? t.endsAt : null, left: num(t.left, 0) } : null,
     updatedAt: time(v.updatedAt, v.startedAt),
-    ...extras(v),
+    ...extras(v), ...since12(v),
   };
-  if (v.ladderEdit === true) o.ladderEdit = true;
+  if (text(v.entry)) o.entry = text(v.entry);
+  if (typeof v.active === 'number' && v.active >= 0) o.active = v.active;
+  const aside = isObj(v.aside) ? open({ ...v.aside, aside: undefined }) : null;
+  if (aside) o.aside = aside;
   return o;
 }
 
@@ -148,13 +176,23 @@ function insult(v: unknown, now: Time): Insult | null {
 function kept(v: unknown, now: Time): Kept | null {
   if (!isObj(v) || !text(v.id) || !text(v.key)) return null;
   const at = time(v.at, now);
-  return { id: text(v.id), key: text(v.key), label: text(v.label), lines: texts(v.lines), exerciseId: text(v.exerciseId), title: text(v.title), at, updatedAt: time(v.updatedAt, at), removed: v.removed === true };
+  const k: Kept = { id: text(v.id), key: text(v.key), label: text(v.label), lines: texts(v.lines), exerciseId: text(v.exerciseId), title: text(v.title), at, updatedAt: time(v.updatedAt, at), removed: v.removed === true };
+  if (isObj(v.previous) && isTime(v.previous.at)) k.previous = { lines: texts(v.previous.lines), at: v.previous.at };
+  return k;
 }
 
 function coveredWord(v: unknown, now: Time): CoveredWord | null {
   if (!isObj(v) || !text(v.word).trim()) return null;
   const at = time(v.at, now);
-  return { key: text(v.key, text(v.word).trim().toLowerCase()), word: text(v.word), at, updatedAt: time(v.updatedAt, at), off: v.off === true };
+  // The key is worked out again: until version 1.1 it still had the "!" or "." at its end.
+  return { key: keyOf(text(v.word)) || text(v.word).trim().toLowerCase(), word: text(v.word), at, updatedAt: time(v.updatedAt, at), off: v.off === true };
+}
+
+/** "Silly cow!" and "silly cow" were two covered words until version 1.1. Now they are one; what you did last counts. */
+function oneOfEach(list: CoveredWord[]): CoveredWord[] {
+  const out = new Map<string, CoveredWord>();
+  for (const c of list) { const had = out.get(c.key); if (!had || ms(c.updatedAt) > ms(had.updatedAt)) out.set(c.key, c); }
+  return [...out.values()];
 }
 
 function ladderWord(v: unknown, now: Time): LadderWord | null {
@@ -203,8 +241,10 @@ export function readStore(v: unknown, now: Time): ReadResult {
     if (isObj(n) && typeof n.text === 'string') exerciseNotes[k] = { text: n.text, updatedAt: time(n.updatedAt, now) };
   }
   const wordForms: Store['wordForms'] = {};
-  if (isObj(v.wordForms)) for (const [k, f] of Object.entries(v.wordForms)) {
-    if (isObj(f)) wordForms[k] = { changes: texts(f.changes), updatedAt: time(f.updatedAt, now) };
+  if (isObj(v.wordForms)) for (const [word, f] of Object.entries(v.wordForms)) {
+    const k = keyOf(word) || word;
+    const x = isObj(f) ? { changes: texts(f.changes), updatedAt: time(f.updatedAt, now) } : null;
+    if (x && (!wordForms[k] || ms(x.updatedAt) > ms(wordForms[k].updatedAt))) wordForms[k] = x;
   }
   const t = v.tonight;
   const store: Store = {
@@ -223,7 +263,7 @@ export function readStore(v: unknown, now: Time): ReadResult {
     lastBackupAt: isTime(v.lastBackupAt) ? v.lastBackupAt : null,
     insults: list(v.insults, (x) => insult(x, now), (i) => i.id),
     kept: list(v.kept, (x) => kept(x, now), (k) => k.id),
-    covered: list(v.covered, (x) => coveredWord(x, now), (c) => c.key),
+    covered: oneOfEach(list(v.covered, (x) => coveredWord(x, now), (c) => `${c.word}|${c.updatedAt}`)),
     ladder: list(v.ladder, (x) => ladderWord(x, now), (l) => l.id),
     wordForms,
     tonight: isObj(t) && isLocalDate(t.date) ? { date: t.date, taps: texts(t.taps).filter(isTime), updatedAt: time(t.updatedAt, now) } : empty.tonight,

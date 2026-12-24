@@ -65,6 +65,8 @@ export function mergeStores(base: Store, other: Store): Store {
   for (const c of other.covered) { const mine = covered.get(c.key); covered.set(c.key, mine ? newer(mine, c) : c); }
   const ladder = new Map(base.ladder.map((l) => [l.id, l]));
   for (const l of other.ladder) { const mine = ladder.get(l.id); ladder.set(l.id, mine ? newer(mine, l) : l); }
+  // An exercise that was open in the other copy, and was finished or saved here in the meantime, does not open again.
+  const over = (o: OpenExercise) => [...entries.values()].some((e) => e.exerciseId === o.exerciseId && e.startedAt === o.startedAt && (e.finished || ms(e.updatedAt) >= ms(o.updatedAt)));
   const wordForms = { ...base.wordForms };
   for (const [k, f] of Object.entries(other.wordForms)) wordForms[k] = wordForms[k] ? newer(wordForms[k], f) : f;
   const t = base.tonight && other.tonight && base.tonight.date === other.tonight.date
@@ -79,7 +81,7 @@ export function mergeStores(base: Store, other: Store): Store {
     lookBacks: [...lookBacks.values()].filter((l) => !gone.has(l.id)).sort(byTime),
     signs: base.signs ?? other.signs,
     exerciseNotes,
-    open: base.open ?? other.open,
+    open: base.open ?? (other.open && !over(other.open) ? other.open : null),
     deleted,
     lastBackupAt: latest(base.lastBackupAt, other.lastBackupAt),
     insults: [...insults.values()].filter((i) => !gone.has(i.id)).sort((a, b) => ms(a.createdAt) - ms(b.createdAt) || (a.id < b.id ? -1 : 1)),
@@ -96,7 +98,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 /** The app is open in two windows. This window has changes that are not saved yet ("mine"), and the other window has just saved ("incoming").
  *  "shared" is what this window last saved or took over. Only what really changed counts: a setting or an open exercise that this window
  *  did not touch is taken from the other window, and one that only this window changed is kept.
- *  If both windows changed the open exercise, the newer one stays open; the other one is returned as "dropped", to be saved as unfinished. */
+ *  If both windows changed the open exercise, the newer one stays open; the other one is returned as "dropped", to be saved as unfinished.
+ *  If one window did the minute meanwhile, the exercise of the other window is the one that waits beside it. */
 export function joinWindows(shared: Store | null, mine: Store, incoming: Store): { store: Store; dropped: OpenExercise | null } {
   const joined = mergeStores(incoming, mine);
   const settings = { ...incoming.settings } as Record<string, unknown>;
@@ -105,6 +108,8 @@ export function joinWindows(shared: Store | null, mine: Store, incoming: Store):
   let open = incoming.open, dropped: OpenExercise | null = null;
   if (!same(mine.open, shared?.open)) {
     if (same(incoming.open, shared?.open) || !incoming.open) open = mine.open;
+    else if (mine.open && incoming.open.aside?.startedAt === mine.open.startedAt) open = { ...incoming.open, aside: newer(incoming.open.aside, mine.open) };
+    else if (mine.open && mine.open.aside?.startedAt === incoming.open.startedAt) open = { ...mine.open, aside: newer(mine.open.aside, incoming.open) };
     else if (mine.open) {
       const mineNewer = ms(mine.open.updatedAt) >= ms(incoming.open.updatedAt);
       open = mineNewer ? mine.open : incoming.open;

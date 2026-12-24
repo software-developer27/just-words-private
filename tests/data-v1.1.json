@@ -1,0 +1,517 @@
+{
+ "schemaVersion": 1,
+ "createdAt": "2026-12-01T20:00:00.000+01:00",
+ "settings": {
+  "theme": "system",
+  "textSize": "large",
+  "sound": true,
+  "readAloud": false,
+  "noteButton": false,
+  "firstName": "Ana",
+  "nameAsked": true,
+  "evening": "18:00",
+  "csvCovered": false,
+  "firstStep": 6,
+  "readAloudBy": {},
+  "lastRead": null
+ },
+ "entries": [
+  {
+   "id": "mx52acg0-5-yz17",
+   "exerciseId": "find-the-sentence",
+   "title": "Find the sentence it left behind",
+   "startedAt": "2026-12-01T20:00:00.000+01:00",
+   "at": "2026-12-01T20:00:00.000+01:00",
+   "finished": true,
+   "before": {
+    "hurt": 6,
+    "belief": 7
+   },
+   "after": {},
+   "answers": [
+    {
+     "step": "sentence",
+     "ask": "Put it into one or two short sentences, the way they sound inside you.",
+     "value": "I am slow."
+    }
+   ],
+   "note": "",
+   "tags": [],
+   "version": "1.1",
+   "updatedAt": "2026-12-01T20:00:00.000+01:00",
+   "about": {
+    "insult": "mx52acg0-2-el6d"
+   }
+  },
+  {
+   "id": "mx6iss00-7-vjfl",
+   "exerciseId": "truer-sentence",
+   "title": "A truer sentence about me",
+   "startedAt": "2026-12-02T20:30:00.000+01:00",
+   "at": "2026-12-02T20:30:00.000+01:00",
+   "finished": true,
+   "before": {},
+   "after": {},
+   "answers": [
+    {
+     "step": "new-sentence",
+     "ask": "Now write a new sentence, so that it fits what is on the page. It does not have to be nice, only true.",
+     "value": "I needed more time, and I learned it."
+    }
+   ],
+   "note": "",
+   "tags": [],
+   "version": "1.1",
+   "updatedAt": "2026-12-02T20:30:00.000+01:00",
+   "form": "all",
+   "about": {
+    "insult": "mx52acg0-2-el6d",
+    "sentence": "I am slow."
+   }
+  },
+  {
+   "id": "mx6iss00-9-nwfe",
+   "exerciseId": "my-reasons",
+   "title": "Why their words do not decide who I am",
+   "startedAt": "2026-12-02T20:30:00.000+01:00",
+   "at": "2026-12-02T20:30:00.000+01:00",
+   "finished": true,
+   "before": {},
+   "after": {},
+   "answers": [
+    {
+     "step": "reasons",
+     "ask": "Write three to five reasons.",
+     "value": [
+      "I keep my word.",
+      "I am kind to animals."
+     ]
+    }
+   ],
+   "note": "",
+   "tags": [],
+   "version": "1.1",
+   "updatedAt": "2026-12-02T20:30:00.000+01:00",
+   "form": "write"
+  },
+  {
+   "id": "mx7zb7k0-a-yjfr",
+   "exerciseId": "change-how-the-word-looks",
+   "title": "Change how the word looks",
+   "startedAt": "2026-12-03T21:00:00.000+01:00",
+   "at": "2026-12-03T21:00:00.000+01:00",
+   "finished": true,
+   "before": {},
+   "after": {},
+   "answers": [
+    {
+     "step": "change",
+     "ask": "What is it now?",
+     "value": [
+      "Smaller",
+      "Paler"
+     ]
+    }
+   ],
+   "note": "",
+   "tags": [],
+   "version": "1.1",
+   "updatedAt": "2026-12-03T21:00:00.000+01:00",
+   "about": {
+    "word": "Silly cow!"
+   }
+  },
+  {
+   "id": "mx7zb7k0-c-u2ke",
+   "exerciseId": "word-appears",
+   "title": "A word appears, and I keep going",
+   "startedAt": "2026-12-03T21:00:00.000+01:00",
+   "at": "2026-12-03T21:00:00.000+01:00",
+   "finished": true,
+   "before": {},
+   "after": {},
+   "answers": [],
+   "note": "",
+   "tags": [],
+   "version": "1.1",
+   "updatedAt": "2026-12-03T21:00:00.000+01:00"
+  },
+  {
+   "id": "mx9nbpc0-1-kcxo",
+   "exerciseId": null,
+   "title": "Note",
+   "startedAt": "2026-12-05T01:00:00.000+01:00",
+   "at": "2026-12-05T01:00:00.000+01:00",
+   "finished": true,
+   "before": {},
+   "after": {},
+   "answers": [],
+   "note": "She said silly cow again. I stayed calm.",
+   "tags": [],
+   "version": "1.1",
+   "updatedAt": "2026-12-05T01:00:00.000+01:00"
+  },
+  {
+   "id": "mxqhw4g0-2-2ucq",
+   "exerciseId": "ten-minutes-tonight",
+   "title": "Ten minutes tonight, not all day",
+   "startedAt": "2026-12-16T20:00:00.000+01:00",
+   "at": "2026-12-16T20:00:00.000+01:00",
+   "finished": true,
+   "before": {},
+   "after": {},
+   "answers": [
+    {
+     "step": "at",
+     "ask": "At what time this evening?",
+     "value": "21:30"
+    }
+   ],
+   "note": "",
+   "tags": [],
+   "version": "1.1",
+   "updatedAt": "2026-12-16T20:00:00.000+01:00",
+   "form": "time"
+  },
+  {
+   "id": "mxqhw4g0-3-wm4a",
+   "exerciseId": "one-small-thing",
+   "title": "Do one small thing I usually avoid",
+   "startedAt": "2026-12-16T20:00:00.000+01:00",
+   "at": "2026-12-16T20:00:00.000+01:00",
+   "finished": false,
+   "before": {},
+   "after": {},
+   "answers": [
+    {
+     "step": "avoid",
+     "ask": "What do you not do, because somebody might say something?",
+     "value": "I do not greet the neighbours first."
+    }
+   ],
+   "note": "",
+   "tags": [],
+   "version": "1.1",
+   "updatedAt": "2026-12-16T20:00:00.000+01:00"
+  },
+  {
+   "id": "mxqhw4g0-4-10tz",
+   "exerciseId": "one-minute-after",
+   "title": "One minute after an insult",
+   "startedAt": "2026-12-16T20:00:00.000+01:00",
+   "at": "2026-12-16T20:00:00.000+01:00",
+   "finished": true,
+   "before": {},
+   "after": {
+    "hurt": 4
+   },
+   "answers": [],
+   "note": "",
+   "tags": [],
+   "version": "1.1",
+   "updatedAt": "2026-12-16T20:00:00.000+01:00"
+  }
+ ],
+ "days": [
+  {
+   "date": "2026-12-03",
+   "values": {
+    "daily-words": 5
+   },
+   "answers": [
+    {
+     "step": "how-long",
+     "ask": "If something someone said or hinted hurt you today, how long did it stay with you?",
+     "value": "Up to an hour"
+    },
+    {
+     "step": "signs",
+     "ask": "Did you notice any of these today?",
+     "value": [
+      {
+       "label": "1",
+       "text": "Words hurt me, and within an hour I was back to what I was doing."
+      },
+      {
+       "label": "4",
+       "text": "An old insult came to mind, and it did not spoil my evening."
+      }
+     ]
+    },
+    {
+     "step": "good-thing",
+     "ask": "One thing I did today that I think was good, even if nobody saw it.",
+     "value": "I said hello first."
+    }
+   ],
+   "done": true,
+   "later": false,
+   "updatedAt": "2026-12-03T21:00:00.000+01:00"
+  },
+  {
+   "date": "2026-12-04",
+   "values": {
+    "daily-words": 2
+   },
+   "answers": [
+    {
+     "step": "how-long",
+     "ask": "If something someone said or hinted hurt you today, how long did it stay with you?",
+     "value": "Nothing like that today"
+    },
+    {
+     "step": "signs",
+     "ask": "Did you notice any of these today?",
+     "value": []
+    }
+   ],
+   "done": true,
+   "later": false,
+   "updatedAt": "2026-12-05T01:00:00.000+01:00"
+  }
+ ],
+ "lookBacks": [
+  {
+   "id": "mxqhw4g0-2-v0rj",
+   "at": "2026-12-16T20:00:00.000+01:00",
+   "signs": [],
+   "note": ""
+  }
+ ],
+ "signs": null,
+ "exerciseNotes": {
+  "find-the-sentence": {
+   "text": "Better in the evening.",
+   "updatedAt": "2026-12-05T01:00:00.000+01:00"
+  }
+ },
+ "open": {
+  "exerciseId": "just-a-sound",
+  "startedAt": "2026-12-16T20:00:00.000+01:00",
+  "round": 0,
+  "place": 0,
+  "before": {},
+  "after": {},
+  "answers": {},
+  "note": "",
+  "tags": [],
+  "timer": null,
+  "updatedAt": "2026-12-16T20:00:00.000+01:00",
+  "about": {
+   "insult": "mx52acg0-4-6wjw",
+   "word": "l"
+  },
+  "for": {
+   "insult": "mx52acg0-4-6wjw",
+   "kind": "way",
+   "step": 0
+  }
+ },
+ "deleted": [],
+ "seenVersion": "1.1",
+ "lastBackupAt": "2026-12-16T20:00:00.000+01:00",
+ "insults": [
+  {
+   "id": "mx52acg0-1-t4j9",
+   "name": "Neighbour, 2024",
+   "weight": 3,
+   "weightAt": "2026-12-01T20:00:00.000+01:00",
+   "word": "Silly cow!",
+   "state": "list",
+   "way": null,
+   "step": 0,
+   "restFrom": null,
+   "checkDue": null,
+   "checkHidden": null,
+   "firstWayDone": null,
+   "monthSkipped": null,
+   "sentence": "",
+   "truer": "",
+   "checks": [],
+   "createdAt": "2026-12-01T20:00:00.000+01:00",
+   "updatedAt": "2026-12-01T20:00:00.000+01:00",
+   "changed": {
+    "name": "2026-12-01T20:00:00.000+01:00",
+    "weight": "2026-12-01T20:00:00.000+01:00",
+    "weightAt": "2026-12-01T20:00:00.000+01:00",
+    "word": "2026-12-01T20:00:00.000+01:00",
+    "state": "2026-12-01T20:00:00.000+01:00"
+   }
+  },
+  {
+   "id": "mx52acg0-2-el6d",
+   "name": "Teacher",
+   "weight": 5,
+   "weightAt": "2026-12-01T20:00:00.000+01:00",
+   "word": "",
+   "state": "list",
+   "way": null,
+   "step": 0,
+   "restFrom": null,
+   "checkDue": null,
+   "checkHidden": null,
+   "firstWayDone": null,
+   "monthSkipped": null,
+   "sentence": "I am slow.",
+   "truer": "I needed more time, and I learned it.",
+   "checks": [
+    {
+     "id": "mxqhw4g0-1-l614",
+     "at": "2026-12-16T20:00:00.000+01:00",
+     "days": 0,
+     "hurt": 2,
+     "belief": 3
+    },
+    {
+     "id": "mxqhw4g0-1-gx0m",
+     "at": "2026-12-16T20:00:00.000+01:00",
+     "days": 0,
+     "hurt": null,
+     "belief": null
+    }
+   ],
+   "createdAt": "2026-12-01T20:00:00.000+01:00",
+   "updatedAt": "2026-12-16T20:00:00.000+01:00",
+   "changed": {
+    "name": "2026-12-01T20:00:00.000+01:00",
+    "weight": "2026-12-01T20:00:00.000+01:00",
+    "weightAt": "2026-12-01T20:00:00.000+01:00",
+    "word": "2026-12-01T20:00:00.000+01:00",
+    "state": "2026-12-01T20:00:00.000+01:00",
+    "sentence": "2026-12-01T20:00:00.000+01:00",
+    "truer": "2026-12-02T20:30:00.000+01:00",
+    "checkDue": "2026-12-16T20:00:00.000+01:00",
+    "checkHidden": "2026-12-16T20:00:00.000+01:00"
+   }
+  },
+  {
+   "id": "mx52acg0-3-iezm",
+   "name": "Someone at work",
+   "weight": 8,
+   "weightAt": "2026-12-01T20:00:00.000+01:00",
+   "word": "",
+   "state": "later",
+   "way": null,
+   "step": 0,
+   "restFrom": null,
+   "checkDue": null,
+   "checkHidden": null,
+   "firstWayDone": null,
+   "monthSkipped": null,
+   "sentence": "",
+   "truer": "",
+   "checks": [],
+   "createdAt": "2026-12-01T20:00:00.000+01:00",
+   "updatedAt": "2026-12-01T20:00:00.000+01:00",
+   "changed": {
+    "name": "2026-12-01T20:00:00.000+01:00",
+    "weight": "2026-12-01T20:00:00.000+01:00",
+    "weightAt": "2026-12-01T20:00:00.000+01:00",
+    "word": "2026-12-01T20:00:00.000+01:00",
+    "state": "2026-12-01T20:00:00.000+01:00"
+   }
+  },
+  {
+   "id": "mx52acg0-4-6wjw",
+   "name": "Cousin, one summer",
+   "weight": 2,
+   "weightAt": "2026-12-01T20:00:00.000+01:00",
+   "word": "",
+   "state": "next",
+   "way": "word",
+   "step": 0,
+   "restFrom": null,
+   "checkDue": null,
+   "checkHidden": null,
+   "firstWayDone": null,
+   "monthSkipped": null,
+   "sentence": "",
+   "truer": "",
+   "checks": [],
+   "createdAt": "2026-12-01T20:00:00.000+01:00",
+   "updatedAt": "2026-12-16T20:00:00.000+01:00",
+   "changed": {
+    "name": "2026-12-01T20:00:00.000+01:00",
+    "weight": "2026-12-01T20:00:00.000+01:00",
+    "weightAt": "2026-12-01T20:00:00.000+01:00",
+    "word": "2026-12-01T20:00:00.000+01:00",
+    "state": "2026-12-16T20:00:00.000+01:00",
+    "way": "2026-12-16T20:00:00.000+01:00",
+    "step": "2026-12-16T20:00:00.000+01:00",
+    "checkDue": "2026-12-16T20:00:00.000+01:00",
+    "checkHidden": "2026-12-16T20:00:00.000+01:00"
+   }
+  }
+ ],
+ "kept": [
+  {
+   "id": "mx6iss00-6-h72u",
+   "key": "2026-12-02T20:30:00.000+01:00|new-sentence",
+   "label": "Your truer sentence",
+   "lines": [
+    "I needed more time, and I learned it."
+   ],
+   "exerciseId": "truer-sentence",
+   "title": "A truer sentence about me",
+   "at": "2026-12-02T20:30:00.000+01:00",
+   "updatedAt": "2026-12-02T20:30:00.000+01:00",
+   "removed": false
+  },
+  {
+   "id": "mx6iss00-8-vl46",
+   "key": "my-reasons",
+   "label": "My reasons",
+   "lines": [
+    "I keep my word.",
+    "I am kind to animals."
+   ],
+   "exerciseId": "my-reasons",
+   "title": "Why their words do not decide who I am",
+   "at": "2026-12-02T20:30:00.000+01:00",
+   "updatedAt": "2026-12-02T20:30:00.000+01:00",
+   "removed": false
+  }
+ ],
+ "covered": [
+  {
+   "key": "silly cow!",
+   "word": "Silly cow!",
+   "at": "2026-12-01T20:00:00.000+01:00",
+   "updatedAt": "2026-12-01T20:00:00.000+01:00",
+   "off": false
+  },
+  {
+   "key": "lazy",
+   "word": "lazy",
+   "at": "2026-12-03T21:00:00.000+01:00",
+   "updatedAt": "2026-12-03T21:00:00.000+01:00",
+   "off": false
+  }
+ ],
+ "ladder": [
+  {
+   "id": "mx7zb7k0-b-y75p",
+   "word": "lazy",
+   "weight": 4,
+   "at": "2026-12-03T21:00:00.000+01:00",
+   "updatedAt": "2026-12-03T21:00:00.000+01:00"
+  }
+ ],
+ "wordForms": {
+  "silly cow!": {
+   "changes": [
+    "smaller",
+    "paler"
+   ],
+   "updatedAt": "2026-12-03T21:00:00.000+01:00"
+  }
+ },
+ "tonight": {
+  "date": "2026-12-16",
+  "taps": [
+   "2026-12-16T20:00:00.000+01:00"
+  ],
+  "updatedAt": "2026-12-16T20:00:00.000+01:00"
+ },
+ "noteDraft": null
+}

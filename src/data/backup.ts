@@ -5,6 +5,8 @@ import { readStore } from './read';
 import { isoLocal, localDate } from './dates';
 
 export const backupName = (now: Date) => `${APP.slug}-backup_${localDate(now)}.json`;
+/** What was here before "Replace everything with it". */
+export const nameBeforeReplacing = (now: Date) => `${APP.slug}-backup_before-replacing_${localDate(now)}.json`;
 
 export function makeBackup(s: Store, now: Date): string {
   return JSON.stringify({ app: APP.slug, kind: 'backup', appVersion: VERSION, savedAt: isoLocal(now), data: s }, null, 2);

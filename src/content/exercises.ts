@@ -11,21 +11,22 @@ export const KIND_ORDER: KindId[] = ['sorting', 'deeper', 'thinking', 'pictures'
 
 export const exerciseById = (id: string) => EXERCISES.find((e) => e.id === id);
 
-/** A link in the exercise box: an exercise (with a form already chosen), My old insults, or one of the four ways. */
+/** A link in the exercise box: an exercise (with a form already chosen), Old insults, or one of the four ways. */
 export type BoxItem = { ex: string; form?: string } | { page: 'old-insults' } | { way: string };
-export interface BoxGroup { title: string; first: BoxItem[]; more: BoxItem[] }
+export interface BoxGroup { id: string; title: string; first: BoxItem[]; more: BoxItem[] }
 
-/** The exercise box, "What is happening?": nine groups. Each shows at most four at first; "More for this" opens the rest. */
+/** The exercise box, "What is happening?": ten groups. Each shows at most four at first; "More exercises" opens the rest. */
 export const BOX: BoxGroup[] = [
-  { title: 'Someone just insulted me', first: [{ ex: 'one-minute-after' }], more: [{ ex: 'talk-by-name' }, { ex: 'long-breath-out' }] },
-  { title: 'I want to practise for when it happens in front of people', first: [{ ex: 'long-breath-out' }, { ex: 'one-calm-sentence' }, { ex: 'choose-silence' }, { ex: 'ask-what-they-mean' }], more: [{ ex: 'difficult-moment' }] },
-  { title: 'The words keep repeating in my head', first: [{ ex: 'how-did-it-happen' }, { ex: 'ten-minutes-tonight' }, { ex: 'from-far-away' }, { ex: 'felt-before-small' }], more: [{ ex: 'in-my-body' }, { ex: 'kind-letter' }, { ex: 'talk-by-name' }, { ex: 'tell-one-person' }] },
-  { title: 'An old insult came to mind by itself', first: [{ ex: 'old-insult-comes-to-mind' }, { ex: 'talk-by-name' }, { ex: 'from-far-away' }], more: [] },
-  { title: 'It was only hinted at', first: [{ ex: 'what-else-could-it-mean' }, { ex: 'what-if-they-think-badly' }, { ex: 'what-i-noticed' }, { ex: 'tell-one-person' }], more: [{ ex: 'one-minute-after' }] },
-  { title: 'I keep thinking about what they think of me', first: [{ ex: 'how-many-noticed' }, { ex: 'through-their-eyes' }, { ex: 'whose-opinion-counts' }, { ex: 'one-small-thing' }], more: [] },
-  { title: 'Something difficult is coming', first: [{ ex: 'difficult-moment' }, { ex: 'truer-sentence', form: 'short' }, { ex: 'quiet-minutes' }, { ex: 'one-calm-sentence' }], more: [{ ex: 'my-reasons' }] },
-  { title: 'I want to work on an old insult', first: [{ page: 'old-insults' }, { way: 'truer' }, { way: 'listen' }, { way: 'my-side' }, { way: 'word' }], more: [{ ex: 'five-people' }, { ex: 'why-did-it-stay' }, { ex: 'critic-at-dinner' }, { ex: 'one-month-later' }] },
-  { title: 'I have more time (20 to 30 minutes)', first: [{ ex: 'truer-sentence', form: 'all' }, { ex: 'see-it-again', form: 'scene' }, { ex: 'whose-voice' }, { ex: 'question-my-critic' }], more: [{ ex: 'felt-before-small' }, { ex: 'kind-letter', form: 'long' }, { ex: 'in-my-body' }] },
+  { id: 'just-now', title: 'Someone just insulted me', first: [{ ex: 'one-minute-after' }], more: [{ ex: 'talk-by-name' }, { ex: 'long-breath-out' }] },
+  { id: 'practise', title: 'I want to practise for when it happens in front of people', first: [{ ex: 'long-breath-out' }, { ex: 'one-calm-sentence' }, { ex: 'choose-silence' }, { ex: 'ask-what-they-mean' }], more: [{ ex: 'difficult-moment' }, { ex: 'word-appears' }] },
+  { id: 'repeating', title: 'The words keep repeating in my head', first: [{ ex: 'how-did-it-happen' }, { ex: 'ten-minutes-tonight' }, { ex: 'from-far-away' }, { ex: 'felt-before-small' }], more: [{ ex: 'in-my-body' }, { ex: 'kind-letter' }, { ex: 'talk-by-name' }, { ex: 'tell-one-person' }] },
+  { id: 'came-to-mind', title: 'An old insult came to mind by itself', first: [{ ex: 'old-insult-comes-to-mind' }, { ex: 'talk-by-name' }, { ex: 'from-far-away' }], more: [] },
+  { id: 'hinted', title: 'It was only hinted at', first: [{ ex: 'what-else-could-it-mean' }, { ex: 'what-if-they-think-badly' }, { ex: 'what-i-noticed' }, { ex: 'tell-one-person' }], more: [{ ex: 'one-minute-after' }] },
+  { id: 'criticism', title: 'Someone criticised me, and I am not sure if it is useful', first: [{ ex: 'useful-or-hurt' }, { ex: 'ask-what-they-mean' }], more: [] },
+  { id: 'what-they-think', title: 'I keep thinking about what they think of me', first: [{ ex: 'how-many-noticed' }, { ex: 'through-their-eyes' }, { ex: 'whose-opinion-counts' }, { ex: 'one-small-thing' }], more: [] },
+  { id: 'coming', title: 'Something difficult is coming', first: [{ ex: 'difficult-moment' }, { ex: 'truer-sentence', form: 'short' }, { ex: 'quiet-minutes' }, { ex: 'one-calm-sentence' }], more: [{ ex: 'my-reasons' }] },
+  { id: 'old', title: 'I want to work on an old insult', first: [{ page: 'old-insults' }, { way: 'truer' }, { way: 'listen' }, { way: 'my-side' }, { way: 'word' }], more: [{ ex: 'five-people' }, { ex: 'why-did-it-stay' }, { ex: 'critic-at-dinner' }, { ex: 'one-month-later' }] },
+  { id: 'more-time', title: 'I have more time (20 to 30 minutes)', first: [{ ex: 'truer-sentence', form: 'all' }, { ex: 'see-it-again', form: 'scene' }, { ex: 'whose-voice' }, { ex: 'question-my-critic' }], more: [{ ex: 'felt-before-small' }, { ex: 'kind-letter', form: 'long' }, { ex: 'in-my-body' }] },
 ];
 
 /** One step of a way: an exercise, with its form and part. */
@@ -78,4 +79,5 @@ export const MONTH = 'one-month-later';
 export const TONIGHT = 'ten-minutes-tonight';
 export const REASONS = 'my-reasons';
 export const CALM = 'one-calm-sentence';
+export const PREPARE = 'difficult-moment';
 export const LIST = 'my-old-insults';

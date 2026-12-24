@@ -1,6 +1,7 @@
 // The logic of doing an exercise, without any screen: which screens there are, which version of a question to show, what gets saved.
 import type { AboutKind, Ask, Cond, Exercise, Field, Form, Measure, Step } from '../content/types';
-import type { Answer, Entry, OpenExercise, Store, Value } from '../data/schema';
+import type { About, Answer, Draft, Entry, OpenExercise, Pair, Store, Value } from '../data/schema';
+import { ms } from '../data/dates';
 
 export type Screen = { kind: 'about' } | { kind: 'before' } | { kind: 'step'; index: number } | { kind: 'after' };
 
@@ -26,12 +27,14 @@ export function measuresFor(ex: Exercise, all: Measure[], when: 'before' | 'afte
   return [];
 }
 
-/** Which "What is this about?" screen comes first. Opened from a way or a check, the insult is already known. */
-export function aboutKindOf(ex: Exercise, o: Pick<OpenExercise, 'form' | 'for' | 'about'>): AboutKind {
+/** Which "What is this about?" screen comes first. Opened from a way or a check, the insult is already known; only a missing word is asked. */
+export function asksFor(ex: Exercise, o: Pick<OpenExercise, 'form' | 'for' | 'about'>): AboutKind {
   const kind = formOf(ex, o.form)?.about ?? ex.about;
   if (o.for) return kind === 'word' && !o.about?.word ? 'word' : 'none';
   return kind;
 }
+/** The same, as it was decided when the exercise started. Deciding it again while you type would close the screen after the first letter. */
+export const aboutKindOf = (ex: Exercise, o: Pick<OpenExercise, 'form' | 'for' | 'about' | 'asks'>): AboutKind => o.asks ?? asksFor(ex, o);
 
 export const stepId = (s: Step): string | null => ('id' in s && s.id ? s.id : null);
 /** A timer belongs to one step; steps without an id are known by their place. */
@@ -76,7 +79,7 @@ export function fieldsOf(s: Step, answers: Record<string, Value>): Field[] {
   return [];
 }
 
-/** All fields a form can have, also those that only appear for one choice. */
+/** All fields a step can have, also those that only appear for one choice. */
 export function allFields(s: Step): Field[] {
   if (s.do === 'write' && s.by) return Object.values(s.by.fields).flat();
   if (s.do === 'choose') return [...(s.fields ?? []), ...s.options.flatMap((o) => (o.field ? [o.field] : []))];
@@ -98,6 +101,9 @@ function tidy(v: Value): Value {
   return (v as { label: string; text: string }[]).filter((p) => p.text.trim() !== '').map((p) => ({ label: p.label, text: p.text.trim() }));
 }
 
+/** The fields whose text is saved: also those under an answer you did not choose in the end. Nothing you typed gets lost. */
+const savedFields = (s: Step, answers: Record<string, Value>): Field[] => ((s.do === 'write' && s.by) || s.do === 'choose' ? allFields(s) : fieldsOf(s, answers));
+
 /** The answers with their questions, ready to be saved as an entry. fill puts in the {brackets} of a question. */
 export function answersOf(ex: Exercise, o: OpenExercise, fill: (s: string) => string = (s) => s): Answer[] {
   const out: Answer[] = [];
@@ -106,7 +112,7 @@ export function answersOf(ex: Exercise, o: OpenExercise, fill: (s: string) => st
     const ask = 'ask' in s && s.ask ? fill(askFor(s.ask, o.round)) : '';
     const own = s.do === 'write' || s.do === 'plan' ? null : stepId(s);
     if (own && !isEmpty(o.answers[own]) && (ask || s.do === 'word')) add({ step: own, ask, value: tidy(o.answers[own]) });
-    const fields = fieldsOf(s, o.answers);
+    const fields = savedFields(s, o.answers);
     const single = s.do === 'write' && !s.fields && !s.by;
     for (const f of fields) {
       if (isEmpty(o.answers[f.id])) continue;
@@ -119,18 +125,92 @@ export function answersOf(ex: Exercise, o: OpenExercise, fill: (s: string) => st
   return out;
 }
 
-/** Something was typed or chosen: an answer, a number, a note, or a word, a few words or a sentence in "What is this about?". */
+/** Does this small form have text in it? */
+const written = (d: Draft): boolean => [d.text, d.name, d.word].some((t) => typeof t === 'string' && t.trim() !== '');
+
+/** Does what stands in this small form still count? The form for an old insult can stand under an answer that you did not choose in the
+ *  end, or in "What is this about?" before you chose "Something recent". Then going on adds nothing to your list; the text stays in the form. */
+export function draftCounts(ex: Exercise, o: OpenExercise, key: string): boolean {
+  if (key === 'insult:about') return o.about?.name === undefined;
+  if (!key.startsWith('insult:choice-')) return true;
+  const st = stepsOf(ex, o.form, o.part).find((s) => s.do === 'choose' && key === `insult:choice-${s.id}`);
+  return st?.do === 'choose' && st.options.some((x) => x.action === 'add-old' && x.label === o.answers[st.id]);
+}
+/** Text stands in a small form that will be added when you go on. */
+export const hasDraft = (ex: Exercise, o: OpenExercise): boolean => Object.entries(o.drafts ?? {}).some(([k, d]) => written(d) && draftCounts(ex, o, k));
+
+/** Something was typed or chosen: an answer, a number, a note, text in a small form, or a word, a few words or a sentence in
+ *  "What is this about?". Text that the app itself put into a field does not count. */
 export const hasAnything = (ex: Exercise | undefined, o: OpenExercise): boolean =>
   o.note.trim() !== '' || Object.values(o.before).some((n) => n !== null) || Object.values(o.after).some((n) => n !== null)
   || !!(o.about?.word?.trim() || o.about?.name?.trim() || (!o.about?.insult && o.about?.sentence?.trim()))
-  || (ex ? answersOf(ex, o).length > 0 : Object.values(o.answers).some((v) => !isEmpty(v)));
+  || Object.values(o.drafts ?? {}).some(written)
+  || (ex ? answersOf(ex, o).some((a) => { const app = o.given?.[a.step]; return app === undefined || JSON.stringify(tidy(app)) !== JSON.stringify(a.value); })
+    : Object.values(o.answers).some((v) => !isEmpty(v)));
 
-/** Is the open exercise the one a page wants to start? Same exercise, form and part, and about the same old insult if the page names one. */
-export function sameOpen(o: OpenExercise | null, exerciseId: string, w: { form?: string; part?: number; about?: { insult?: string }; for?: { insult: string } }): boolean {
-  if (!o || o.exerciseId !== exerciseId || o.form !== w.form || o.part !== w.part) return false;
+/** Is this open (or waiting) exercise the one a page wants to start? Same exercise and form; the same part and the same old insult, if the page names one. */
+export function sameOpen(o: Pick<OpenExercise, 'exerciseId' | 'form' | 'part' | 'about' | 'for'> | null, exerciseId: string, w: { form?: string; part?: number; about?: { insult?: string }; for?: { insult: string } }): boolean {
+  if (!o || o.exerciseId !== exerciseId || o.form !== w.form || (w.part !== undefined && (o.part ?? 1) !== w.part)) return false;
   const wanted = w.for?.insult ?? w.about?.insult;
   return !wanted || (o.for?.insult ?? o.about?.insult) === wanted;
 }
+
+/** What an exercise is about, as one text to compare: the old insult, the typed sentence, or the few words. */
+export const aboutKey = (a: About | undefined): string => a?.insult ?? a?.sentence ?? a?.name ?? '';
+
+/** "In three parts": the part that comes next for this old insult (or this typed sentence). Each one has its own parts. */
+export function nextPart(s: Store, ex: Exercise, form: Form | undefined, about: About | undefined): number | undefined {
+  if (!form?.parts) return undefined;
+  const key = aboutKey(about);
+  const last = key ? [...s.entries].reverse().find((e) => e.exerciseId === ex.id && e.form === form.id && e.finished && aboutKey(e.about) === key) : undefined;
+  return last?.part && last.part < form.parts.length ? last.part + 1 : 1;
+}
+
+// ---- answers that hang on an earlier line: a text for each person, a circle for each name, the sentence you chose
+
+/** The lines of an earlier answer, by place: a list has several, a field has one. */
+function linesAt(o: OpenExercise, id: string): string[] {
+  const v = o.answers[id];
+  if (typeof v === 'string') return [v.trim()];
+  return Array.isArray(v) ? (v as (string | Pair)[]).map((x) => (typeof x === 'string' ? x : x.text).trim()) : [];
+}
+
+/** The earlier answers this step hangs on. */
+function sourcesOf(s: Step, steps: Step[]): string[] {
+  if (s.do === 'sort' || s.do === 'views') return [s.from];
+  if (s.do === 'choose') return s.from ? [s.from].flat() : [];
+  if (s.do === 'rate') return (s.rows ?? []).flatMap((r) => (r.from ? [r.from] : []));
+  if (s.do === 'pick' && s.group) return steps.flatMap((x) => (x.do === 'sort' && x.id === s.group!.step ? [x.from] : []));
+  return [];
+}
+
+/** You go on to another screen: if you corrected a line that later answers hang on, they follow it. The place in the list decides,
+ *  so a text stays with its person when "Ana" becomes "Anna". A name that is gone keeps its text; it is only not shown. */
+export function relink(ex: Exercise, o: OpenExercise): OpenExercise {
+  const steps = stepsOf(ex, o.form, o.part);
+  const linked = { ...o.linked }, renamed = new Map<string, string>();
+  let changed = false;
+  for (const id of new Set(steps.flatMap((s) => sourcesOf(s, steps)))) {
+    const now = linesAt(o, id), was = linked[id] ?? [];
+    now.forEach((t, i) => { if (t && was[i] && was[i] !== t && !now.includes(was[i]) && !was.includes(t)) renamed.set(`${id}|${was[i]}`, t); });
+    const next = Array.from({ length: Math.max(now.length, was.length) }, (_, i) => now[i] || was[i] || '');
+    if (JSON.stringify(next) !== JSON.stringify(was)) { linked[id] = next; changed = true; }
+  }
+  if (!changed) return o;
+  const answers = { ...o.answers };
+  if (renamed.size) for (const s of steps) {
+    const from = sourcesOf(s, steps), own = stepId(s);
+    if (!from.length || !own || answers[own] === undefined) continue;
+    const to = (t: string) => { for (const id of from) { const n = renamed.get(`${id}|${t}`); if (n) return n; } return t; };
+    const v = answers[own];
+    answers[own] = typeof v === 'string' ? to(v)
+      : Array.isArray(v) ? (v as (string | Pair)[]).map((x) => (typeof x === 'string' ? to(x) : s.do === 'sort' ? { ...x, text: to(x.text) } : { ...x, label: to(x.label) })) as Value
+      : v;
+  }
+  return { ...o, answers, linked };
+}
+
+// ---- "Keep this sentence"
 
 /** Where "Keep this sentence" can be pressed in this exercise, and which answers make up each kept text.
  *  A step that belongs to a card (My reasons, My three lines) keeps into that card, also when it has only one field. */
@@ -145,6 +225,19 @@ export function keepTargets(ex: Exercise, o: OpenExercise): { key: string; label
     for (const f of fieldsOf(s, o.answers)) if (f.keep) out.push({ key: own(f.id), label: f.keep, from: [f.id] });
   }
   return out;
+}
+
+/** Earlier answers as separate lines, for a card on My own words. */
+export const linesOf = (o: Pick<OpenExercise, 'answers'>, from: string[]): string[] => from.flatMap((id) => {
+  const v = o.answers[id];
+  return Array.isArray(v) ? (v as (string | Pair)[]).map((x) => (typeof x === 'string' ? x : x.text)) : typeof v === 'string' ? [v] : [];
+}).map((x) => x.trim()).filter(Boolean);
+
+/** Was this kept in the open exercise? Then the button says "Kept". */
+export function keptNow(s: Store, key: string): boolean {
+  const k = s.kept.find((x) => x.key === key && !x.removed);
+  if (!k || !s.open) return false;
+  return s.open.kept ? s.open.kept.includes(key) : ms(k.updatedAt) >= ms(s.open.startedAt); // open since version 1.1: the time decides
 }
 
 /** The newest entry of an exercise in which this step or field was answered. */

@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { T } from '../content/texts';
 import { coverPattern, splitCovered } from '../engine/covered';
+import { fillParts } from '../engine/tokens';
 import { useApp } from '../state/app';
 
 /** A grey bar for one covered word or text. */
@@ -31,4 +32,16 @@ export function Covered({ text, whole, still }: { text: string; whole?: boolean;
   const B = still ? StillBar : Bar;
   if (whole && text.trim()) return <B text={text} />;
   return <span translate="no">{splitCovered(text, re).map((p, i) => (p.covered ? <B key={i} text={p.text} /> : <span key={i}>{p.text}</span>))}</span>;
+}
+
+/** A question as it was saved with your answer. It can have a word of yours in it ("What feels 'heavy'?"), so a covered word stays covered here too. */
+export function Asked({ text }: { text: string }) {
+  const re = useCoverPattern();
+  return <>{splitCovered(text, re).map((p, i) => (p.covered ? <Bar key={i} text={p.text} /> : <span key={i}>{p.text}</span>))}</>;
+}
+
+/** A text of the app with your own words in it, for example "Your sentence: {my calm sentence}". Your words are not translated,
+ *  and covered words in them are under a grey bar. */
+export function Filled({ text, values, empty }: { text: string; values: Record<string, string>; empty?: string }) {
+  return <>{fillParts(text, values, empty).map((p, i) => (p.mine ? <Covered key={i} text={p.text} /> : <span key={i}>{p.text}</span>))}</>;
 }

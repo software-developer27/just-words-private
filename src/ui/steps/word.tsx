@@ -3,17 +3,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { T, count, fill } from '../../content/texts';
 import type { Step } from '../../content/types';
-import { addLadderWord, removeLadderWord, setWordForm } from '../../data/actions';
+import { removeLadderWord, setWordForm } from '../../data/actions';
 import type { Entry } from '../../data/schema';
 import { askFor } from '../../engine/exercise';
+import type { Shown } from '../../engine/shown';
 import { keyOf } from '../../engine/covered';
 import { fillIn } from '../../engine/tokens';
 import { useApp } from '../../state/app';
 import { useTimer } from '../useTimer';
 import { Btn, Scale } from '../kit';
+import { Asked, Covered } from '../Covered';
+import { FitWord } from '../FitWord';
 import { Icon } from '../icons';
-import { InsultForm } from '../InsultForm';
-import { askOf, type Env } from './writing';
+import { InsultDraft } from '../InsultForm';
+import { askOf, askWords, type Env } from './writing';
 
 type Of<K extends Step['do']> = Extract<Step, { do: K }>;
 
@@ -27,7 +30,7 @@ const LABELS: Record<(typeof CHANGES)[number], string> = {
 const FONTS = ['Georgia, "Noto Serif", "DejaVu Serif", serif', '"DejaVu Sans Mono", "Noto Sans Mono", monospace', '"Comic Sans MS", "Comic Neue", cursive'];
 const letters = (w: string) => [...w].filter((c) => /\p{L}/u.test(c)).length;
 
-/** The word as it looks with these changes. */
+/** The word as it looks with these changes. Long words get smaller letters until they fit. */
 export function BigWord({ word, changes }: { word: string; changes: string[] }) {
   const has = (c: string) => changes.includes(c);
   const font = has('typeface-3') ? FONTS[2] : has('typeface-2') ? FONTS[1] : has('typeface') ? FONTS[0] : undefined;
@@ -36,10 +39,10 @@ export function BigWord({ word, changes }: { word: string; changes: string[] }) 
   return (
     <div className="stack">
       <div className="big-word-box">
-        <span className={`big-word${has('edge') ? ' at-edge' : ''}`} translate="no" data-testid="big-word" style={{
-          fontSize: has('smaller') ? 'min(10vw, 48px)' : has('apart') ? 'min(12vw, 72px)' : 'min(20vw, 96px)', letterSpacing: has('apart') ? '.35em' : undefined, fontFamily: font,
-          opacity: has('paler') ? 0.35 : 1, transform: `translateX(-50%)${has('upside') ? ' rotate(180deg)' : ''}`,
-        }}>{shown}</span>
+        <FitWord text={shown} inside=".big-word-box" className={`big-word${has('edge') ? ' at-edge' : ''}`} id="big-word" watch={changes.join()}
+          size={has('smaller') ? 'min(10vw, 48px)' : has('apart') ? 'min(12vw, 72px)' : 'min(20vw, 96px)'} style={{
+            letterSpacing: has('apart') ? '.35em' : undefined, fontFamily: font, opacity: has('paler') ? 0.35 : 1, transform: has('upside') ? 'rotate(180deg)' : undefined,
+          }} />
       </div>
       {has('boring') ? <p className="text-center muted" data-testid="boring">{many ? fill(T.word.lettersMany, { n: letters(word) }) : count(T.word.letters, letters(word))}</p> : null}
     </div>
@@ -59,9 +62,9 @@ function WordLook({ step, env, word }: { step: Of<'word'>; env: Env; word: strin
   const kept = env.store.wordForms[keyOf(word)]?.changes ?? [];
   return (
     <>
-      <p className="ask">{askOf(step, env)}</p>
+      <p className="ask">{askWords(step, env)}</p>
       <BigWord word={word} changes={kept} />
-      <p className="time text-center" data-testid="time-left">{t.over ? T.steps.timerOver : fill(T.steps.timerLeft, { time: String(Math.ceil(t.left / 1000)) })}</p>
+      <p className="time text-center" data-testid="time-left">{t.over ? T.steps.timerOver : count(T.steps.secondsLine, Math.ceil(t.left / 1000))}</p>
     </>
   );
 }
@@ -89,7 +92,7 @@ function WordChange({ step, env, word }: { step: Of<'word'>; env: Env; word: str
   };
   return (
     <>
-      <p className="ask">{askOf(step, env)}</p>
+      <p className="ask">{askWords(step, env)}</p>
       {step.hint ? <p className="muted">{step.hint}</p> : null}
       <BigWord word={word} changes={list} />
       <div className="word-buttons" role="group" aria-label={askOf(step, env)}>
@@ -134,11 +137,11 @@ function WordShow({ step, env }: { step: Of<'word'>; env: Env }) {
     return (
       <>
         <p className="muted">{ask}</p>
-        <div className="show-word" translate="no" data-testid="shown-word">{shown.join('  ')}</div>
+        <div className="show-word" translate="no" data-testid="shown-word"><FitWord text={shown.join('  ')} size="1.6rem" inside=".show-word" /></div>
         <p className="read text-[1.15rem]">{step.during}</p>
         {phase === 'run' ? (
           <>
-            <p className="time text-center" data-testid="time-left">{fill(T.steps.timerLeft, { time: String(Math.ceil(t.left / 1000)) })}</p>
+            <p className="time text-center" data-testid="time-left">{count(T.steps.secondsLine, Math.ceil(t.left / 1000))}</p>
             <button type="button" className="btn btn-main stop-big" onClick={() => { t.pause(); setPhase('over'); }} data-testid="word-stop">{T.word.stop}</button>
           </>
         ) : <p className="time text-center" role="status">{T.steps.timerOver}</p>}
@@ -163,29 +166,29 @@ function WordShow({ step, env }: { step: Of<'word'>; env: Env }) {
   );
 }
 
-/** Your words for the ladder: the word, and how much it would hurt. */
+/** Your words for the ladder: the word, and how much it would hurt. A word in the field counts with "Add this word", or when you go on. */
 export function LadderStep({ step, env }: { step: Of<'ladder'>; env: Env }) {
   const { update } = useApp();
-  const [word, setWord] = useState('');
-  const [weight, setWeight] = useState<number | null>(null);
+  const key = `ladder:${step.id}`, draft = env.open.drafts?.[key] ?? {};
+  const word = String(draft.word ?? '');
   return (
     <>
-      <p className="ask">{askOf(step, env)}</p>
+      <p className="ask">{askWords(step, env)}</p>
       {step.hint ? <p className="muted">{step.hint}</p> : null}
       <ul className="stack">
         {env.store.ladder.map((l) => (
           <li key={l.id} className="split panel !py-2">
             <span translate="no" className="font-semibold">{l.word}</span>
-            <span className="muted">{l.weight === null ? '' : fill(T.steps.hurts, { n: l.weight })}</span>
+            <span className="muted">{l.weight === null ? '' : fill(T.ladder.hurts, { n: l.weight })}</span>
             <button type="button" className="btn btn-text" onClick={() => update((s) => removeLadderWord(s, l.id))}>{T.ladder.remove}</button>
           </li>
         ))}
       </ul>
       <div className="panel stack">
         <label className="font-semibold" htmlFor="ladder-word">{T.ladder.word}</label>
-        <input id="ladder-word" className="field" value={word} onChange={(e) => setWord(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} translate="no" data-testid="ladder-word" />
-        <Scale id="ladder-weight" ask={T.ladder.weight} low={T.insultForm.low} high={T.insultForm.high} value={weight ?? undefined} onPick={(n) => setWeight(n)} canSkip={false} />
-        <Btn disabled={!word.trim()} onClick={() => { update((s, now) => addLadderWord(s, word, weight, now)); setWord(''); setWeight(null); }} id="ladder-add">{T.ladder.add}</Btn>
+        <input id="ladder-word" className="field" value={word} onChange={(e) => env.setDraft(key, { ...draft, word: e.target.value })} autoCapitalize="off" autoCorrect="off" spellCheck={false} translate="no" data-testid="ladder-word" />
+        <Scale id="ladder-weight" ask={T.ladder.weight} low={T.insultForm.low} high={T.insultForm.high} value={typeof draft.weight === 'number' ? draft.weight : undefined} onPick={(n) => { if (n !== null) env.setDraft(key, { ...draft, weight: n }); }} canSkip={false} />
+        <Btn disabled={!word.trim()} onClick={() => env.commit(key)} id="ladder-add">{T.ladder.add}</Btn>
       </div>
     </>
   );
@@ -210,14 +213,14 @@ export function BeatStep({ step, env }: { step: Of<'beat'>; env: Env }) {
   const last = useRef(left);
   useEffect(() => { if (t.running && left !== last.current && sound) tick(); last.current = left; }, [left, t.running, sound]);
   const word = fillIn(step.word, env.values);
-  const big = t.running && (Math.floor(t.elapsed / 1000) % 2 === 0);
   return (
     <>
       <p className="ask">{step.ask}</p>
       <div className="circle-box">
         <div className="circle">
-          <div className="circle-fill beat" style={{ transform: `scale(${t.running ? (big ? 0.82 : 0.74) : 0.74})` }} />
-          <div className="circle-words" translate="no" data-testid="beat-word"><span className="text-[1.6rem]">{word}</span></div>
+          {/* A new second starts the movement again: once a second, together with the number and the tick. */}
+          <div key={left} className={`circle-fill beat${t.running ? ' on' : ''}${left % 2 ? ' odd' : ''}`} data-testid="beat" />
+          <div className="circle-words" translate="no" data-testid="beat-word"><FitWord text={word} size="1.6rem" inside=".circle" room={0.8} most={150} /></div>
         </div>
         <p className="time" aria-label={T.steps.secondsLeft} data-testid="time-left">{t.over ? T.steps.timerOver : left}</p>
         {t.over ? <button type="button" className="btn btn-line" onClick={t.again}>{T.steps.timerAgain}</button>
@@ -241,16 +244,17 @@ export function ClosingStep({ step }: { step?: Of<'closing'> }) {
   );
 }
 
-// ---- My old insults, lightest first: the list
+// ---- Old insults, lightest first: the list
 
 export function OldListStep({ step, env }: { step: Of<'oldlist'>; env: Env }) {
   const names = Array.isArray(env.open.answers[step.id]) ? (env.open.answers[step.id] as string[]) : [];
-  const [adding, setAdding] = useState(names.length === 0);
+  const at = `oldlist-${step.id}`;
+  const [adding, setAdding] = useState(names.length === 0 || !!env.open.drafts?.[`insult:${at}`]);
   return (
     <>
-      <p className="ask">{askOf(step, env)}</p>
+      <p className="ask">{askWords(step, env)}</p>
       {names.length ? <ul className="stack">{names.map((n, i) => <li key={i} className="panel !py-2 flex gap-2 items-center" translate="no"><Icon name="check" size={20} />{n}</li>)}</ul> : null}
-      {adding ? <InsultForm onSaved={(_id, name) => { env.set(step.id, [...names, name]); setAdding(false); }} onCancel={names.length ? () => setAdding(false) : undefined} /> : (
+      {adding ? <InsultDraft at={at} env={env} onDone={() => setAdding(false)} onCancel={names.length ? () => setAdding(false) : undefined} /> : (
         <div className="stack">
           <button type="button" className="btn btn-line self-start" onClick={() => setAdding(true)} data-testid="add-another"><Icon name="plus" size={20} />{T.insultForm.another}</button>
           <p className="muted">{T.insultForm.anotherHint}</p>
@@ -262,14 +266,15 @@ export function OldListStep({ step, env }: { step: Of<'oldlist'>; env: Env }) {
 
 // ---- what you wrote before
 
-export function EarlierStep({ step, env, items }: { step: Of<'earlier'>; env: Env; items: { label: string; text: string }[] }) {
+/** Covered words stay under their grey bars here too; one tap shows them. */
+export function EarlierStep({ step, env, items }: { step: Of<'earlier'>; env: Env; items: Shown[] }) {
   const [shown, setShown] = useState(!step.reveal || env.open.answers[step.id] === 'shown');
   return (
     <>
       <p className="ask">{step.text}</p>
       {shown ? (
         <div className="stack" data-testid="earlier">
-          {items.map((x, i) => <div key={i} className="stack !gap-0.5"><p className="muted">{x.label}</p><p className="quote pre" translate="no">{x.text}</p></div>)}
+          {items.map((x, i) => <div key={i} className="stack !gap-0.5">{x.label ? <p className="muted"><Asked text={x.label} /></p> : null}<p className="quote pre"><Covered text={x.text} whole={x.covered} /></p></div>)}
         </div>
       ) : <Btn onClick={() => { setShown(true); env.set(step.id, 'shown'); }} id="reveal">{step.reveal}</Btn>}
     </>

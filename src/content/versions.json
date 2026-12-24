@@ -1,5 +1,22 @@
 [
   {
+    "version": "1.2",
+    "date": "2026-12-24",
+    "title": "Carry on later, and a shorter Today page",
+    "points": [
+      "Clearer words in many places, after the language review. New names: \"Old insults\", \"A calm minute after an insult\" and \"Why words hurt\".",
+      "You can leave an exercise at any time and carry on later, from Today or from My entries. The minute no longer closes it.",
+      "\"Next\" also keeps what you typed in a small field without tapping \"Save\" or \"Add\".",
+      "Exercises do only what you choose: \"Not tonight\" starts nothing, and the screen for the word stays until you tap \"Next\".",
+      "On a phone, a normal evening on Today fits on one screen. The short exercises are behind one button.",
+      "Today's questions have a \"Back\" button, and you can change today's answers until 4 in the morning.",
+      "Covered words stay under a grey bar in more places, for example in earlier answers and in the sentence an insult left behind.",
+      "The search in My entries also finds the word or the old insult that an exercise was about.",
+      "A new group in Exercises: \"Someone criticised me, and I am not sure if it is useful\".",
+      "Before \"Replace everything with it\", the app saves a backup of what is here now. Today tells you when your last backup is more than a month old."
+    ]
+  },
+  {
     "version": "1.1",
     "date": "2026-12-21",
     "title": "Clearer words, and nothing lost",
@@ -8,7 +25,7 @@
       "What you type is no longer lost when the app is open in two windows, or when it closes before you save.",
       "The two questions after seven days do not come back once you have answered or skipped them.",
       "A covered word stays under its grey bar in your notes too. \"Change the note\" opens the note.",
-      "Today changes by itself in the evening and in the morning, also when the app stays open.",
+      "The Today page changes by itself in the evening and in the morning, also when the app stays open.",
       "With larger text, the menu at the bottom stays in one row.",
       "You can say \"Not this time\" to \"The same old insult, one month later\"."
     ]

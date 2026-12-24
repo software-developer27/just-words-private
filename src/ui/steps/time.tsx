@@ -8,6 +8,7 @@ import { askFor } from '../../engine/exercise';
 import { fillIn } from '../../engine/tokens';
 import { breathAt, clock } from '../../engine/timer';
 import { useApp } from '../../state/app';
+import { Filled } from '../Covered';
 import { useTimer } from '../useTimer';
 import type { Env } from './writing';
 
@@ -60,7 +61,7 @@ export function BreatheStep({ step, env }: { step: Of<'breathe'>; env: Env }) {
   const words = inMore ? T.steps.breatheMore : { in: T.steps.breatheIn, hold: T.steps.breatheHold, out: T.steps.breatheOut }[b.part];
   return (
     <>
-      <p className="ask text-center">{fillIn(askFor(step.ask, env.open.round), env.values)}</p>
+      <p className="ask text-center"><Filled text={askFor(step.ask, env.open.round)} values={env.values} /></p>
       <div className="circle-box">
         <div className="circle">
           <div ref={circle} className="circle-fill" />
@@ -108,12 +109,17 @@ export function TimerStep({ step, env, timerKey }: { step: Of<'timer'>; env: Env
   const canSpeak = useCanSpeak();
   const [on, flip] = useReadAloud(env);
   const aloud = canSpeak && !!step.aloud && on;
-  const text = (s: { text: string | string[]; empty?: string | string[] }) => fillIn(askFor(s.text, env.open.round), env.values, s.empty === undefined ? undefined : askFor(s.empty, env.open.round));
+  type Sentence = { text: string | string[]; empty?: string | string[] };
+  const wording = (s: Sentence): [string, string | undefined] => [askFor(s.text, env.open.round), s.empty === undefined ? undefined : askFor(s.empty, env.open.round)];
+  const text = (s: Sentence) => { const [w, empty] = wording(s); return fillIn(w, env.values, empty); };
+  const show = (s: Sentence) => { const [w, empty] = wording(s); return <Filled text={w} values={env.values} empty={empty} />; };
   const total = minutes * 60;
   const say = [...step.say];
   if (step.again) for (let at = step.say[step.say.length - 1].at + step.again.every; at < total; at += step.again.every) say.push({ at, text: step.again.text });
   const now = [...say].reverse().find((s) => s.at * 1000 <= t.elapsed) ?? say[0];
-  const earlier = say.filter((s) => s.at < now.at);
+  // What was said so far, each sentence once: "When your mind wanders …" comes back every minute and a half.
+  const once = (list: typeof say, not?: string) => list.filter((s, i) => text(s) !== not && list.findIndex((x) => text(x) === text(s)) === i);
+  const earlier = once(say.filter((s) => s.at < now.at), text(now));
 
   useEffect(() => { if (step.auto && !t.started && !t.over && minutes > 0) t.go(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -125,6 +131,8 @@ export function TimerStep({ step, env, timerKey }: { step: Of<'timer'>; env: Env
     return () => speechSynthesis.cancel();
   }, [aloud, t.running, nowText]);
   useEffect(() => { if (aloud && t.over && step.end) speak(step.end); }, [aloud, t.over, step.end]);
+  // The voice stops when you leave this screen, also with "Stop for now".
+  useEffect(() => () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); }, []);
 
   const aloudSwitch = canSpeak && step.aloud ? (
     <button type="button" className="chip" aria-pressed={on} onClick={flip} data-testid="read-aloud">{T.steps.readAloud}</button>
@@ -135,7 +143,7 @@ export function TimerStep({ step, env, timerKey }: { step: Of<'timer'>; env: Env
     return (
       <>
         {step.title ? <p className="ask">{step.title}</p> : null}
-        <ul className="stack read">{step.say.map((s) => <li key={s.at}>{text(s)}</li>)}</ul>
+        <ul className="stack read">{step.say.map((s) => <li key={s.at}>{show(s)}</li>)}</ul>
         <div className="circle-box">
           {aloudSwitch}
           {aloud ? <button type="button" className="btn btn-line" onClick={() => { speechSynthesis.cancel(); step.say.forEach((s) => speak(text(s))); }} data-testid="timer-start">{T.steps.timerStart}</button> : null}
@@ -152,13 +160,13 @@ export function TimerStep({ step, env, timerKey }: { step: Of<'timer'>; env: Env
       {step.title ? <p className="ask">{step.title}</p> : null}
       {t.started || t.over ? (
         <div className="stack">
-          {t.over ? (step.end ? <p className="ask" role="status">{step.end}</p> : null) : <p className="ask" role="status" data-testid="say-now">{nowText}</p>}
+          {t.over ? (step.end ? <p className="ask" role="status">{step.end}</p> : null) : <p className="ask" role="status" data-testid="say-now">{show(now)}</p>}
           {earlier.length || t.over ? (
-            <ul className="stack muted">{(t.over ? say : earlier).map((s, i) => <li key={`${s.at}-${i}`}>{text(s)}</li>)}</ul>
+            <ul className="stack muted" data-testid="said">{(t.over ? once(say) : earlier).map((s) => <li key={s.at}>{show(s)}</li>)}</ul>
           ) : null}
         </div>
-      ) : (
-        <ol className="stack list-decimal pl-6">{step.say.map((s) => <li key={s.at}>{text(s)}</li>)}</ol>
+      ) : step.before ? <p className="ask">{step.before}</p> : (
+        <ol className="stack list-decimal pl-6">{step.say.map((s) => <li key={s.at}>{show(s)}</li>)}</ol>
       )}
       <div className="circle-box">
         {ring ? (

@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { T, fill } from '../content/texts';
 import { exerciseById } from '../content/exercises';
-import { MEASURES } from '../content/measures';
 import type { Exercise, Form } from '../content/types';
-import { setExerciseNote, startExercise, type StartWith } from '../data/actions';
+import { carryOn, changeOpen, setExerciseNote, startExercise, type StartWith } from '../data/actions';
 import type { For, Store } from '../data/schema';
-import { formsOf, lastAnswer, sameOpen, screensOf, stepsOf } from '../engine/exercise';
+import { formsOf, lastAnswer, nextPart, sameOpen, stepsOf } from '../engine/exercise';
+import { screensNow } from '../engine/shown';
 import { cardLines } from '../engine/tokens';
 import { useApp } from '../state/app';
 import { Btn, Page } from '../ui/kit';
@@ -27,13 +27,6 @@ export function formsToChoose(ex: Exercise, s: Store, wide: boolean): Form[] {
   return [...can].sort((a, b) => (wide ? b.minutes - a.minutes : a.minutes - b.minutes));
 }
 
-/** Outside a way, "In three parts" goes on with the next part. */
-function nextPart(s: Store, ex: Exercise, form: Form | undefined): number | undefined {
-  if (!form?.parts) return undefined;
-  const last = [...s.entries].reverse().find((e) => e.exerciseId === ex.id && e.form === form.id && e.finished);
-  return last?.part && last.part < form.parts.length ? last.part + 1 : 1;
-}
-
 export function ExercisePage() {
   const { id = '' } = useParams();
   const ex = exerciseById(id);
@@ -48,19 +41,28 @@ export function ExercisePage() {
   const tab = TABS.includes(q.get('tab') ?? '') ? q.get('tab')! : 'start';
   const fixedPart = q.get('part') ? Number(q.get('part')) : undefined;
   const form = forms.find((f) => f.id === chosen) ?? (chosen ? ex.forms?.find((f) => f.id === chosen) : undefined) ?? forms[0];
-  const part = fixedPart ?? nextPart(store, ex, form);
   const insult = store.insults.find((i) => i.id === q.get('insult'));
   const forKind = q.get('for') as For['kind'] | null;
-  const w: StartWith = { form: form?.id, part };
+  const w: StartWith = { form: form?.id };
   if (insult) {
-    w.about = aboutInsult(ex, insult, form?.id);
+    w.about = aboutInsult(store, ex, insult, form?.id);
     if (forKind) w.for = { insult: insult.id, kind: forKind, ...(q.get('step') !== null ? { step: Number(q.get('step')) } : {}) };
   }
+  // "In three parts": each old insult has its own parts. Without one, the part is known only after "What is this about?".
+  if (fixedPart || insult) w.part = fixedPart ?? nextPart(store, ex, form, w.about);
+  const part = w.part ?? (form?.parts ? 1 : undefined);
   const mine = store.entries.filter((e) => e.exerciseId === ex.id).reverse();
-  // Opened for another old insult, the exercise starts fresh (the one that was open is saved as unfinished).
+  // You are in the middle of this exercise: it is open, or it waits. Opened for another old insult, it starts fresh.
   const isOpen = sameOpen(store.open, ex.id, w);
-  const start = (ladderEdit?: boolean) => {
-    if (!isOpen || ladderEdit) update((s, now) => startExercise(s, ex, now, s.open ? exerciseById(s.open.exerciseId) : undefined, { ...w, ladderEdit }));
+  const waits = isOpen ? undefined : mine.find((e) => e.waiting && !e.finished && sameOpen({ ...e, exerciseId: ex.id }, ex.id, w));
+  const middle = isOpen || !!waits;
+  const stopped = isOpen ? store.open! : waits?.resume ? { ...waits, exerciseId: ex.id, tags: [], timer: null, ...waits.resume } : null;
+  const start = (how?: { again?: boolean; ladderEdit?: boolean }) => {
+    update((s, now) => {
+      if (!middle || how) return startExercise(s, ex, now, undefined, { ...w, ladderEdit: how?.ladderEdit });
+      const x = isOpen ? s : carryOn(s, waits!.id, now);
+      return w.for && x.open && !x.open.for ? changeOpen(x, { for: w.for }, now) : x; // it counts for the way from here on
+    });
     nav('/do');
   };
   const steps = stepsOf(ex, form?.id, part);
@@ -89,13 +91,16 @@ export function ExercisePage() {
               <h2>{T.exercise.whatYouDo}</h2>
               <ol className="list-decimal pl-6 stack !gap-1">{steps.map((s, i) => <li key={i}>{T.stepNames[s.do]}</li>)}</ol>
             </div>
-            {isOpen ? <p className="muted">{fill(T.today.openText, { part: store.open!.place + 1, parts: screensOf(ex, MEASURES, { open: store.open!, store }).length })}</p> : null}
+            {stopped ? <p className="muted">{fill(T.today.openAt, { part: stopped.place + 1, parts: screensNow(store, ex, stopped).length })} {T.today.openSaved}</p> : null}
             <details className="good" data-testid="good-to-know">
               <summary className="btn btn-text">{T.exercise.good}</summary>
               <ul className="list-disc pl-6 stack !gap-1.5 pt-2">{ex.good.map((g) => <li key={g}>{g}</li>)}</ul>
             </details>
-            <Btn look="main" onClick={() => start()} id="start">{isOpen ? fill(T.today.carryOn, { exercise: ex.title }) : T.exercise.start}</Btn>
-            {ex.id === 'word-appears' ? <Btn onClick={() => start(true)} id="ladder-words">{T.exercise.ladder}</Btn> : null}
+            <div className="stack">
+              <Btn look="main" onClick={() => start()} id="start">{middle ? fill(T.today.carryOn, { exercise: ex.title }) : T.exercise.start}</Btn>
+              {middle ? <Btn onClick={() => start({ again: true })} id="start-again">{T.exercise.startAgain}</Btn> : null}
+              {ex.id === 'word-appears' ? <Btn onClick={() => start({ ladderEdit: true })} id="ladder-words">{T.exercise.ladder}</Btn> : null}
+            </div>
           </div>
         ) },
         { id: 'why', label: T.exercise.tabWhy, panel: (

@@ -1,4 +1,4 @@
-Project: just-words | Step: 05 | Version: 1 | Date: 2026-12-21 | Model: Claude Opus 5.5
+Project: just-words | Step: 08 | App version: 1.2 | Date: 2026-12-24 | Model: Claude Opus 5.6
 
 # Just Words
 
@@ -35,12 +35,16 @@ Open the address it prints. The second address (Network) works on a phone or tab
 | Part | Where |
 |---|---|
 | 41 exercises, 13 kinds; some with forms (short, long, in three parts) | `src/content/exercises-old.ts` (1 to 19), `exercises-more.ts` (20 to 41) |
-| The exercise box, the four ways, the practice order, "something short" | `src/content/exercises.ts` |
+| The exercise box (ten groups), the four ways, the practice order, "something short" | `src/content/exercises.ts` |
 | Today's questions (0 to 10, how long it stayed, the signs, one good thing) | `src/content/measures.ts`, `src/pages/Questions.tsx` |
 | 28 reading pages and 15 passages | `src/content/reading.ts` |
 | "What is this about?" before an exercise | `src/ui/AboutScreen.tsx` |
-| My old insults, the ways, the week of rest, the two questions after seven days | `src/engine/insults.ts`, `src/pages/OldInsults.tsx` |
+| Old insults, the ways, the week of rest, the two questions after seven days | `src/engine/insults.ts`, `src/pages/OldInsults.tsx` |
+| Which screens an exercise has now, and which of your answers stand above a question | `src/engine/shown.ts` |
+| Exercises left in the middle ("Carry on" on Today and in My entries), and the minute, which closes nothing | `carryOn`, `startExercise` and `closeOpen` in `src/data/actions.ts` |
+| Small forms inside an exercise: what you type is kept, also without "Save" or "Add" | `setDraft` and `commitDraft` in `src/data/actions.ts` |
 | Covered words (grey bars) | `src/engine/covered.ts`, `src/ui/Covered.tsx` |
+| A long word gets smaller until it fits | `src/ui/FitWord.tsx` |
 | The {brackets} in texts (first name, your sentence, your calm sentence) | `src/engine/tokens.ts` |
 | My own words ("Keep this sentence") | `src/pages/OwnWords.tsx` |
 | New kinds of steps: `oldlist`, `word`, `beat`, `closing`, `ladder`, `earlier` | `src/ui/steps/word.tsx` |
@@ -53,7 +57,7 @@ A day runs from 4:00 to 3:59. Today's questions appear from the time in Settings
 
 Each step is one screen. `src/content/types.ts` explains each kind: `read`, `write` (one field or several), `list`, `choose`, `pick`, `rate` (also several rows), `breathe`, `timer`, `sort`, `talk`, `views`, `plan`, `outside`, `earlier`, `oldlist`, `word`, `beat`, `closing`, `ladder`.
 
-Marks on fields: `covered`, `exact`, `keep`, `saveTo`, `toList`, `deleteOffer`, `prefill`. A question can have versions (`ask: ['...', '...']`); the app shows the next one each time the exercise is finished.
+Marks on fields: `covered`, `exact`, `keep`, `saveTo`, `toList`, `deleteOffer`, `prefill`. Marks on steps: `show` (your earlier answers above the question), `onlyAnswers` (those answers without their questions), `sentence` (the sentence the old insult left behind), `fromLast` (starts with the lines of last time), `aloud` (a line that shows only when the app reads aloud), `before` (a line that shows until you press Start). A question can have versions (`ask: ['...', '...']`); the app shows the next one each time the exercise is finished.
 
 ## Where things are
 
@@ -66,7 +70,7 @@ src/ui/         menu, buttons, the kinds of steps, "What is this about?", the no
 src/pages/      every page
 src/theme/      tokens.css = colours; base.css = everything else
 scripts/        the commands above
-tests/  e2e/    tests of the logic (tests/data-v1.0.json is a saved copy of version 1.0 data); checks in a real browser
+tests/  e2e/    tests of the logic (tests/data-v1.0.json and data-v1.1.json hold data that those versions saved); checks in a real browser
 ```
 
 ## Rules that protect your data
@@ -81,7 +85,7 @@ Settings, "Show the notes button on every page". Then tap the pencil, tap a text
 
 ## What the tests protect
 
-41 exercises in 13 kinds, every link between them, no example left over, the same version number everywhere, no text outside `src/content`, no rejected word coming back (`src/content/word-list.json`), data of version 1.0 still readable, joining two devices field by field, covered words, the ways and the week of rest, no page that sticks out sideways, readable colours by day and by night, working without internet. The browser checks also go through the list "How we know it is done" of the build plan.
+41 exercises in 13 kinds, every link between them, no example left over, the same version number everywhere, no text outside `src/content`, no rejected word coming back (`src/content/word-list.json`), data of versions 1.0 and 1.1 still readable, one test for each repaired mistake (`tests/repairs.test.ts` for 1.1, `tests/repairs-1.2.test.ts` for 1.2), joining two devices field by field, covered words, the ways and the week of rest, no page that sticks out sideways, readable colours by day and by night, working without internet. The browser checks also go through the list "How we know it is done" of the build plan.
 
 ## New decisions
 

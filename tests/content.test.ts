@@ -12,8 +12,8 @@ import { ABOUT } from '../src/content/about';
 import { BOX, EXERCISES, KIND_ORDER, PRACTICE, SHORT, WAYS, exerciseById } from '../src/content/exercises';
 import { MEASURES } from '../src/content/measures';
 import { SIGNS, SIGNS_SHORT } from '../src/content/signs';
-import { PASSAGES, READING, passageById } from '../src/content/reading';
-import { T } from '../src/content/texts';
+import { PASSAGES, READING, READING_INTRO, passageById } from '../src/content/reading';
+import { MINUTE_ON_ICON, T } from '../src/content/texts';
 import versions from '../src/content/versions.json';
 import list from '../src/content/word-list.json';
 import { isNewer, shortVersion } from '../src/config';
@@ -163,7 +163,8 @@ test('no visible text is written directly in the code of a page', () => {
 test('words the owner has rejected do not come back (src/content/word-list.json)', () => {
   const all: string[] = [];
   const collect = (v: unknown): void => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') Object.values(v).forEach(collect); };
-  collect(T); collect(EXERCISES); collect(MEASURES); collect(SIGNS); collect(SIGNS_SHORT); collect(ABOUT); collect(BOX); collect(WAYS); collect([app.name, app.description]);
+  collect(T); collect(EXERCISES); collect(MEASURES); collect(SIGNS); collect(SIGNS_SHORT); collect(ABOUT); collect(BOX); collect(WAYS); collect([app.name, app.description, MINUTE_ON_ICON]);
+  collect([READING_INTRO, READING.map((g) => [g.title, g.pages.map((p) => p.title)])]); // the headings; the pages themselves explain some of these words
   // A {placeholder} is not a word on the screen ("rung" is rejected, the placeholder {rung} stays), unless the rejected text is itself one.
   const shown = all.map((t) => t.replace(/\{[a-z ]+\}/g, '{}'));
   for (const w of words.filter((x) => x.test !== false)) {

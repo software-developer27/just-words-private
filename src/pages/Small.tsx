@@ -57,9 +57,9 @@ export function NotFound() {
   return <Page title={T.notFound.title} name="not-found"><Link to="/" className="btn btn-main self-start">{T.notFound.go}</Link></Page>;
 }
 
-/** The shortcut on the app icon: "One minute after an insult" opens the minute at once. */
+/** The shortcut on the app icon: "A calm minute after an insult" opens the minute at once. "Back" afterwards does not start it again. */
 export function Minute() {
   const start = useStart();
-  useEffect(() => { start(MINUTE); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { start(MINUTE, {}, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }

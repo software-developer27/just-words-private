@@ -25,9 +25,10 @@ export function loadFrom(kv: KV, now: Time): Loaded {
   return { status: 'ok', store: r.store, fresh: false, leftOut: r.leftOut };
 }
 
-/** False if the browser refused (storage full or blocked). Then a notice shows on every page. */
-export function saveTo(kv: KV, s: Store): boolean {
-  try { kv.setItem(STORAGE_KEY, JSON.stringify(s)); return true; } catch { return false; }
+/** The text that was saved; null if the browser refused (storage full or blocked). Then a notice shows on every page. */
+export function saveTo(kv: KV, s: Store): string | null {
+  const text = JSON.stringify(s);
+  try { kv.setItem(STORAGE_KEY, text); return text; } catch { return null; }
 }
 
 export function clearFrom(kv: KV): void {

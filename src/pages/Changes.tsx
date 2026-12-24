@@ -1,12 +1,13 @@
 // My changes: the signs of change by day, how long stings stayed, the daily question, the old insults you worked on,
-// and before and after each exercise. The look back every two weeks shows the same for the last 14 days. No score, no goal.
-import { useEffect, useRef, useState, type RefObject } from 'react';
+// and before and after each exercise. Each part says which days it shows. The look back every two weeks shows the same,
+// with nothing older than the last 14 days. No score, no goal.
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { T, count, fill } from '../content/texts';
 import { ENOUGH_TIMES, HOW_LONG, MEASURES, NOTHING_TODAY } from '../content/measures';
 import { SIGNS } from '../content/signs';
 import { addLookBack } from '../data/actions';
-import { addDays, appDay, dayHere, fmtLong, fmtShort } from '../data/dates';
+import { addDays, appDay, appDayOf, fmtLong, fmtShort } from '../data/dates';
 import type { Pair } from '../data/schema';
 import { beforeAfter, dayLine, daysBetween, oneDecimal, type BeforeAfter } from '../data/stats';
 import { insultNumbers, lightestFirst } from '../engine/insults';
@@ -28,10 +29,13 @@ function useWidth(): [RefObject<HTMLDivElement | null>, number] {
   return [ref, width];
 }
 
+/** Which days a part shows, under its heading. */
+const Days = ({ children }: { children: string }) => <p className="muted -mt-2" data-testid="which-days">{children}</p>;
+
 /** The app days from "days" ago until today. */
 const lastDays = (days: number) => { const today = appDay(new Date()); return Array.from({ length: days }, (_, i) => addDays(today, i - days + 1)); };
 
-export function SignsPart() {
+export function SignsPart({ quiet }: { quiet?: boolean }) {
   const { store } = useApp();
   const days = lastDays(14);
   const tapped = (i: number) => days.filter((d) => {
@@ -40,6 +44,7 @@ export function SignsPart() {
   });
   return (
     <Section id="signs-h" title={T.changes.signs}>
+      {quiet ? null : <Days>{T.changes.p14}</Days>}
       <ul>
         {SIGNS.map((sign, i) => {
           const on = tapped(i);
@@ -56,7 +61,8 @@ export function SignsPart() {
   );
 }
 
-export function HowLongPart({ days }: { days: number | null }) {
+/** choose = the switch "Which days?". It belongs to this part only. */
+export function HowLongPart({ days, choose }: { days: number | null; choose?: ReactNode }) {
   const { store } = useApp();
   const from = days === null ? '0000-00-00' : lastDays(days)[0];
   const answers = store.days.filter((d) => d.date >= from).map((d) => d.answers.find((a) => a.step === HOW_LONG.id)?.value).filter((v): v is string => typeof v === 'string');
@@ -64,6 +70,7 @@ export function HowLongPart({ days }: { days: number | null }) {
   const rows = HOW_LONG.options.slice(1).map((o) => ({ o, n: answers.filter((a) => a === o).length })).filter((r) => r.n);
   return (
     <Section id="how-long-h" title={T.changes.howLong}>
+      {choose}
       {rows.length || none ? (
         <ul className="stack !gap-1" data-testid="how-long">
           {rows.map((r) => <li key={r.o}>{count(T.changes.howLongLine, r.n, { option: r.o })}</li>)}
@@ -74,7 +81,7 @@ export function HowLongPart({ days }: { days: number | null }) {
   );
 }
 
-export function DailyPart({ days }: { days: number }) {
+export function DailyPart({ days, quiet }: { days: number; quiet?: boolean }) {
   const { store } = useApp();
   const m = MEASURES.find((x) => x.when.includes('day'))!;
   const now = new Date(), today = appDay(now);
@@ -83,6 +90,7 @@ export function DailyPart({ days }: { days: number }) {
   const [box, W] = useWidth();
   return (
     <Section id="daily-h" title={T.changes.daily}>
+      {quiet ? null : <Days>{T.changes.p30}</Days>}
       <div className="stack" ref={box}>
         {line.length < 3 ? <p className="muted">{T.changes.dayNone}</p> : (() => {
           const H = 190, L = 28, R = 10, TOP = 14, B = 28;
@@ -120,14 +128,15 @@ export function DailyPart({ days }: { days: number }) {
   );
 }
 
+/** since = only the numbers from this app day on. */
 export function InsultsPart({ since }: { since?: string }) {
   const { store } = useApp();
-  const list = lightestFirst(store.insults).map((i) => ({ i, n: insultNumbers(store, i) })).filter((x) => x.n.worked)
-    .filter((x) => !since || store.entries.some((e) => (e.about?.insult === x.i.id || e.for?.insult === x.i.id) && dayHere(e.at) >= since) || x.i.checks.some((c) => dayHere(c.at) >= since));
+  const list = lightestFirst(store.insults).map((i) => ({ i, n: insultNumbers(store, i, since) })).filter((x) => x.n.worked);
   if (!list.length) return null;
   const v = (n: number | null) => (n === null ? '' : n);
   return (
     <Section id="insults-h" title={T.changes.insults}>
+      {since ? null : <Days>{T.changes.allDays}</Days>}
       {list.map(({ i, n }) => (
         <div key={i.id} className="stack !gap-1" data-testid="insult-table">
           <h3 className="font-semibold" translate="no">{i.name}</h3>
@@ -146,7 +155,7 @@ export function InsultsPart({ since }: { since?: string }) {
 
 function KeptPart({ since }: { since: string }) {
   const { store } = useApp();
-  const list = store.kept.filter((k) => !k.removed && dayHere(k.at) >= since);
+  const list = store.kept.filter((k) => !k.removed && appDayOf(k.at) >= since);
   if (!list.length) return null;
   return (
     <Section id="kept-h" title={T.changes.kept}>
@@ -187,6 +196,7 @@ function Helps() {
   const [box, W] = useWidth();
   return (
     <Section id="helps-h" title={T.changes.helpsHeading}>
+      <Days>{T.changes.allDays}</Days>
       <div ref={box} />
       {!any ? <p className="muted">{T.changes.helpsNone}</p> : (
         <>
@@ -207,8 +217,8 @@ export function Changes() {
     <Page title={T.changes.title} name="changes">
       <Link className="btn btn-line self-start" to="/look-back" data-testid="look-back">{T.lookBack.go}</Link>
       <SignsPart />
-      <Choice id="period" label={T.changes.period} value={period} onPick={setPeriod} chips options={[['14', T.changes.p14], ['30', T.changes.p30], ['all', T.changes.pAll]]} />
-      <HowLongPart days={period === 'all' ? null : Number(period)} />
+      <HowLongPart days={period === 'all' ? null : Number(period)}
+        choose={<Choice id="period" label={T.changes.period} value={period} onPick={setPeriod} chips options={[['14', T.changes.p14], ['30', T.changes.p30], ['all', T.changes.pAll]]} />} />
       <DailyPart days={30} />
       <InsultsPart />
       <Helps />
@@ -227,9 +237,9 @@ export function LookBack() {
   return (
     <Page title={T.lookBack.title} back={{ to: '/changes', label: T.lookBack.back }} name="look-back">
       <p>{T.lookBack.text}</p>
-      <SignsPart />
+      <SignsPart quiet />
       <HowLongPart days={14} />
-      <DailyPart days={14} />
+      <DailyPart days={14} quiet />
       <InsultsPart since={since} />
       <KeptPart since={since} />
       <p className="muted">{T.changes.end}</p>

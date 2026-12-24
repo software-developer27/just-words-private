@@ -9,6 +9,7 @@ const ROUNDS: Say[] = [0, 10, 20].flatMap((t) => [
   { at: t + 3, text: '3' }, { at: t + 4, text: '2' }, { at: t + 5, text: '1' },
   { at: t + 6, text: 'Now your sentence.' },
 ]);
+const ROUNDS_BEFORE = 'Three times: you see your situation, the app counts 3, 2, 1, and you say your sentence.';
 
 export const MORE: Exercise[] = [
   // ---------------------------------------------------------------- 20
@@ -25,12 +26,12 @@ export const MORE: Exercise[] = [
       'If you only wait for the word, choose something to do that needs a little more of you.',
     ],
     steps: [
-      { do: 'ladder', id: 'ladder-words', if: 'ladder-edit', ask: 'Type a few words that could hit you in daily life, and say how much each one would hurt.', hint: 'Not the heavy old ones. They have their own exercises.' },
+      { do: 'ladder', id: 'ladder-words', if: 'ladder-edit', ask: 'Type a few words that could hurt you in daily life, and say how much.', hint: 'Not the heavy old ones. They have their own exercises.' },
       { do: 'choose', id: 'activity', ask: 'What will you do during the minute?', options: [
         { label: 'Breathe slowly' }, { label: 'Sort a drawer or a shelf' }, { label: 'Go on reading' },
         { label: 'Something else', field: { id: 'activity-other', short: true } },
       ] },
-      { do: 'word', id: 'show', mode: 'show', ask: 'Today: {rung}', during: 'Stay with what you are doing. If you notice the word, say silently "a word", and go back to it.' },
+      { do: 'word', id: 'show', mode: 'show', ask: 'Today: {rung}', during: 'Stay with what you are doing. If you notice the word, say silently "a word", and go back to what you are doing.' },
     ],
   },
 
@@ -55,11 +56,11 @@ export const MORE: Exercise[] = [
           { do: 'write', id: 'answers', ask: 'Write three answers of eight words or fewer.', fields: [
             { id: 'closes', label: 'One that closes the subject', example: 'I see that differently.', short: true },
             { id: 'asks', label: 'One that asks', example: 'What do you mean by that?', short: true },
-            { id: 'limit', label: 'One that sets a limit', example: 'Not in this tone.', short: true },
+            { id: 'limit', label: 'One that sets a limit', example: 'Not in that tone.', short: true },
           ] },
-          { do: 'timer', id: 'aloud', minutes: 1, say: spread(60, ['Say each answer aloud three times.', 'Sit or stand upright. Speak slowly, and not louder than usual.']) },
+          { do: 'timer', id: 'aloud', minutes: 1, show: ['closes', 'asks', 'limit'], say: spread(60, ['Say each answer aloud three times.', 'Sit or stand upright. Speak slowly, and not louder than usual.']) },
           { do: 'choose', id: 'mine', ask: 'Which one sounds like you?', from: ['closes', 'asks', 'limit'], options: [], keep: 'My calm sentence' },
-          { do: 'timer', id: 'practise', minutes: 0.5, say: ROUNDS },
+          { do: 'timer', id: 'practise', minutes: 0.5, before: ROUNDS_BEFORE, say: ROUNDS },
           { do: 'read', id: 'go-on', text: ['And if they go on: say the same sentence once more, unchanged. Then go, or turn to something else.'] },
         ],
       },
@@ -67,7 +68,7 @@ export const MORE: Exercise[] = [
         id: 'practise', title: 'Practise my sentence', time: 'about 2 minutes', minutes: 2, needs: 'calm-sentence',
         steps: [
           { do: 'read', id: 'my-sentence', text: ['Your sentence: {my calm sentence}', 'Your situation: {situation}'], empty: ['Your sentence: {my calm sentence}', ''] },
-          { do: 'timer', id: 'practise', minutes: 0.5, say: ROUNDS },
+          { do: 'timer', id: 'practise', minutes: 0.5, before: ROUNDS_BEFORE, say: ROUNDS },
           { do: 'choose', id: 'still-fits', ask: 'Does it still sound like you?', options: [
             { label: 'Yes' }, { label: 'I want to change it', action: { form: 'find' } },
           ] },
@@ -117,7 +118,7 @@ export const MORE: Exercise[] = [
       { do: 'write', id: 'their-answer', ask: 'What might the person answer?' },
       { do: 'write', id: 'right-part', optional: true, ask: 'If something in it is right: name this one thing, and what you will do about it.' },
       { do: 'write', id: 'my-view', optional: true, ask: 'If something in it is wrong: say your view in one sentence, without making the other person small.' },
-      { do: 'read', id: 'dialogue', text: ['Read the little talk aloud, both parts.'], show: ['criticism', 'question', 'their-answer', 'right-part', 'my-view'] },
+      { do: 'read', id: 'dialogue', text: ['Read it aloud like a conversation, their lines and yours.'], show: ['criticism', 'question', 'their-answer', 'right-part', 'my-view'] },
     ],
   },
 
@@ -126,9 +127,9 @@ export const MORE: Exercise[] = [
     id: 'difficult-moment', kind: 'practice', time: '2 to 10 minutes', minutes: 10,
     numbers: 'none', about: 'none', oldScene: 'no', passage: 'P06',
     title: 'Get ready for a difficult moment',
-    line: 'Write three short lines for before, during and after, and go through it in your mind until it works.',
+    line: 'Write three short lines: for the minute before, for the moment itself, and for afterwards. Then go through it in your mind until it works.',
     aim: 'To have your own words ready for a situation that is coming.',
-    why: ['People who are prepared find things easier to bear. You will not be safe from being hit, but you will be less surprised. The line for "during" is so short that it fits into one breath.'],
+    why: ['People who are prepared find things easier to bear. A remark may still hurt, but you will be less surprised. The line for the moment itself is so short that it fits into one breath.'],
     good: [
       'Keep the lines short.',
       'Do it especially on the days when you hope that nothing will happen.',
@@ -141,28 +142,28 @@ export const MORE: Exercise[] = [
           { do: 'plan', id: 'situation', ask: 'Which situation is coming?', fields: [
             { id: 'who', label: 'Who?' }, { id: 'where', label: 'Where?' }, { id: 'when', label: 'When?' },
           ] },
-          { do: 'write', id: 'before', ask: 'Your line for before.', fields: [
+          { do: 'write', id: 'before', ask: 'Your line for the minute before.', fields: [
             { id: 'task', label: 'What do I need to do there, or what do I want to say or get?' },
-            { id: 'can-do', prefill: 'It may be unpleasant, and I can do it.' },
+            { id: 'can-do', label: 'One sentence to yourself', prefill: 'It may be unpleasant, and I can do it.' },
           ] },
-          { do: 'write', id: 'during', short: true, ask: 'Your line for during, so short that it fits into one breath.', hint: 'For example: "Saying it doesn\'t make it so."', passage: 'P13' },
-          { do: 'write', id: 'after', ask: 'Your line for after.', keep: 'My three lines', card: { id: 'my-three-lines', from: ['task', 'can-do', 'during', 'was-there', 'next-time'] }, fields: [
-            { id: 'was-there', prefill: 'I was there.' },
-            { id: 'next-time', label: 'Next time I will try …' },
+          { do: 'write', id: 'during', short: true, ask: 'Your line for the moment itself, so short that it fits into one breath.', hint: 'For example: "Saying it doesn\'t make it so."', passage: 'P13' },
+          { do: 'write', id: 'after', ask: 'Your line for afterwards.', keep: 'My three lines', card: { id: 'my-three-lines', from: ['task', 'can-do', 'during', 'was-there', 'next-time'] }, fields: [
+            { id: 'was-there', label: 'One sentence to yourself', prefill: 'I was there.' },
+            { id: 'next-time', label: 'What will you try next time? Write a whole sentence.' },
           ] },
           { do: 'timer', id: 'rehearse', minutes: 2, aloud: true, say: spread(120, [
             'Close your eyes and go through it.',
             'You arrive. Someone makes the remark. You breathe out. Your line. You go on.',
             'In your mind, it always works.',
           ]) },
-          { do: 'read', id: 'on-the-day', text: ['On the day, read your three lines one minute before. You find them in My own words.'] },
+          { do: 'read', id: 'on-the-day', text: ['On the day, read your three lines one minute before. If you kept them, you find them in My own words.'] },
         ],
       },
       {
-        id: 'after', title: 'After the day', time: 'about 2 minutes', minutes: 2,
+        id: 'after', title: 'Afterwards', time: 'about 2 minutes', minutes: 2,
         steps: [
           { do: 'choose', id: 'used', ask: 'Which line did you use?', options: [
-            { label: 'The one for before' }, { label: 'The one for during' }, { label: 'The one for after' }, { label: 'None of them' }, { label: 'I did not go' },
+            { label: 'The one for the minute before' }, { label: 'The one for the moment itself' }, { label: 'The one for afterwards' }, { label: 'None of them' }, { label: 'I did not go' },
           ] },
           { do: 'write', id: 'change', ask: 'What did not fit? Change it here.', prefill: '{three lines}', keep: 'My three lines', card: { id: 'my-three-lines', from: ['change'] } },
         ],
@@ -180,11 +181,11 @@ export const MORE: Exercise[] = [
     why: ['Useful criticism and hurtful words need different treatment. In useful criticism you look for what you can use. In words that are only meant to hurt you do not search for a true part, because agreeing with them is exactly how they get in.'],
     good: [
       'The clear cases go quickly. The mixed ones teach you the most.',
-      'If the questions turn into a court against yourself, answer only the last question, and stop there.',
+      'If the questions turn into a trial against yourself, answer only the one about asking this person for advice, and stop there.',
       'In the first week, try it with three old remarks. After that, with each new one.',
     ],
     steps: [
-      { do: 'write', id: 'remark', ask: 'Write down the remark, as close to the words as you can.', covered: true },
+      { do: 'write', id: 'remark', ask: 'Write down the remark, word for word if you can.', covered: true },
       { do: 'choose', id: 'did-or-am', ask: 'Is it about something you did, or about what you are?', options: [
         { label: 'Something I did' }, { label: 'What I am' }, { label: 'Both' }, { label: 'I am not sure' },
       ] },
@@ -207,9 +208,9 @@ export const MORE: Exercise[] = [
     id: 'whose-opinion-counts', kind: 'thinking', time: 'about 8 minutes', minutes: 8,
     numbers: 'none', about: 'none', oldScene: 'no', passage: 'P03',
     title: 'Whose opinion of me counts?',
-    line: 'Put people into three circles, and decide whose opinion of you you want to hear, and about what.',
+    line: 'Put people into three circles, and decide whose opinion you want to hear, and about what.',
     aim: 'To decide whose opinion of you counts, and whose does not.',
-    why: ['An insult needs a person who can touch your standing. When that person has no real place in your life, the same words lose much of their force. Deciding who counts, and for what, is something you can do at home, before anything happens.'],
+    why: ['An insult needs a person whose opinion matters to you. When that person has no real place in your life, the same words lose much of their force. Deciding who counts, and for what, is something you can do at home, before anything happens.'],
     good: [
       'If you put everybody outside, that is a wall, not a shield. Keep at least one person inside.',
       'One or two people may end up in a place you did not expect.',
@@ -249,13 +250,13 @@ export const MORE: Exercise[] = [
           { do: 'read', id: 'title', text: ['You will write three to five reasons, in your own words, under this title: Why their words do not decide who I am.'] },
           { do: 'list', id: 'reasons', lines: 3, ask: 'Write three to five reasons.', keep: 'My reasons', card: { id: 'my-reasons', from: ['reasons', 'stand-for'] }, fromLast: true },
           { do: 'read', id: 'check', text: ['Check each reason: do you believe it, 7 or more out of 10? If not, go back and make it smaller until it is true.'], button: { label: 'Back to my reasons', to: 'reasons' } },
-          { do: 'write', id: 'stand-for', short: true, ask: 'One more line: "What I stand for: …"', keep: 'My reasons', card: { id: 'my-reasons', from: ['reasons', 'stand-for'] } },
+          { do: 'write', id: 'stand-for', short: true, fromLast: true, ask: 'One more line. Begin with "I stand for …".', keep: 'My reasons', card: { id: 'my-reasons', from: ['reasons', 'stand-for'] } },
         ],
       },
       {
         id: 'read', title: 'Read my reasons', time: '1 minute', minutes: 1, needs: 'reasons',
         steps: [
-          { do: 'read', id: 'read', text: ['Read your reasons, aloud if you can.'], show: ['reasons', 'stand-for'] },
+          { do: 'read', id: 'read', text: ['Read your reasons, aloud if you can.'], show: ['reasons', 'stand-for'], onlyAnswers: true },
           { do: 'choose', id: 'changes', ask: 'Do they still fit?', options: [
             { label: 'Yes' }, { label: 'I want to add or cross out something', action: { form: 'write' } },
           ] },
@@ -303,10 +304,10 @@ export const MORE: Exercise[] = [
     ],
     steps: [
       { do: 'write', id: 'avoid', ask: [
-        'What do you not do, because somebody might say something?',
-        'Where do you not go, because of what someone might say?',
+        'What do you avoid doing, because somebody might say something?',
+        'Where do you avoid going, because of what someone might say?',
         'Which opinion did you keep to yourself this week?',
-        'Whom did you not greet, and why?',
+        'Who did you not greet, and why?',
       ] },
       { do: 'write', id: 'smaller', ask: 'Make it so small that you would probably really do it.', hint: 'For example: greet first, ask one question in the group, walk past there, or say "I see it differently" once.' },
       { do: 'plan', id: 'plan', fields: [
@@ -314,7 +315,7 @@ export const MORE: Exercise[] = [
         { id: 'expect', label: 'What do you expect will happen?' },
         { id: 'my-sentence', label: 'Your sentence, if a remark comes', hint: 'Your calm sentence is already in the field, if you have one.', prefill: '{my calm sentence}' },
       ] },
-      { do: 'outside', id: 'do-it', ask: 'Now go and do it. Then come back here.', hint: 'The Today page will offer to carry on.' },
+      { do: 'outside', id: 'do-it', ask: 'Now go and do it. Then come back here.', hint: 'You can carry on from the Today page.' },
       { do: 'write', id: 'happened', ask: 'What really happened?' },
       { do: 'choose', id: 'how-long', ask: 'If a remark came: how long did it stay with you?', options: [
         { label: 'No remark came' }, { label: 'A few minutes' }, { label: 'Up to an hour' }, { label: 'A few hours' }, { label: 'It is still here' },
@@ -337,12 +338,12 @@ export const MORE: Exercise[] = [
     ],
     steps: [
       { do: 'breathe', id: 'at-home', ask: 'Breathe in slowly through your nose. At the top, breathe in a little more. Then breathe out slowly, all the way, through your mouth.', in: 3, more: 1, out: 6, minutes: 5 },
-      { do: 'timer', id: 'in-front', minutes: 0.5, title: 'Now the version for in front of people, with your eyes open.', say: spread(30, [
+      { do: 'timer', id: 'in-front', minutes: 0.5, title: 'Now the way to do it in front of people, with your eyes open.', say: spread(30, [
         'Feel your feet on the floor.',
         'One quiet breath in, and one long breath out, with your mouth closed. Nobody sees it.',
         'Look at one thing in the room.',
-        { text: 'Say your line for during silently: "{during line}"', empty: 'If you have a short line for moments like this, say it silently.' },
-        'Now choose: your sentence, silence, or leave.',
+        { text: 'Say your short line silently: "{during line}"', empty: 'If you have a short line for moments like this, say it silently.' },
+        'Now choose: say your sentence, stay silent, or leave.',
       ]) },
     ],
   },
@@ -350,8 +351,8 @@ export const MORE: Exercise[] = [
   // ---------------------------------------------------------------- 31
   {
     id: 'one-minute-after', kind: 'distance', time: '1 minute', minutes: 1,
-    numbers: 'hurt-after', about: 'none', oldScene: 'no', direct: true, name: true,
-    title: 'One minute after an insult',
+    numbers: 'hurt-after', about: 'none', oldScene: 'no', direct: true,
+    title: 'A calm minute after an insult',
     line: 'One deep breath, a look at the scene from far away, then back to what you were doing.',
     aim: 'To get through the first minute without turning it against yourself.',
     why: ['Right after an insult, the head starts to explain it, usually against you. Students who had just been told off and looked at the scene from far away for 45 seconds were less angry than the others. That study measured anger, not doubt, and nobody has tested this whole minute. But it is the one thing that was tested at exactly that moment.'],
@@ -382,7 +383,7 @@ export const MORE: Exercise[] = [
     title: 'How did it happen?',
     line: 'Describe the event like a camera, then how it came about, then one next step.',
     aim: 'To make the event smaller and more exact, so that it stops going round in your head.',
-    why: ['Asking "why me?" or "what does this say about me?" has no end, and going round in it makes the hurt last longer. Asking "how did it happen?" keeps you close to the facts: this Tuesday, this staircase, and no longer "always". In one study, this helped people go over things less than relaxation did, most of all when it had become a habit.'],
+    why: ['Asking "why me?" or "what does this say about me?" has no end, and going round in it makes the hurt last longer. Asking "how did it happen?" keeps you close to the facts: this Tuesday, this staircase, and no longer "always". In one study, people who practised this went over things less than people who practised relaxation, most of all when it had become a habit.'],
     good: [
       'If a "why me?" comes up, there is a place for it near the end. Go back to "how".',
       'If it turns into a trial in which you look for your own fault, do only the first part.',
@@ -481,7 +482,7 @@ export const MORE: Exercise[] = [
       'If the hint was clear, "What if they really think badly of me?" fits better.',
     ],
     steps: [
-      { do: 'write', id: 'saw', ask: 'Write down exactly what you saw or heard, without any meaning.', example: 'She stopped talking when I came in.', hint: 'This part is real. You noticed it, and nobody has to confirm it.' },
+      { do: 'write', id: 'saw', ask: 'Write down exactly what you saw or heard, but not what it means.', example: 'She stopped talking when I came in.', hint: 'This part is real. You noticed it, and nobody has to confirm it.' },
       { do: 'write', id: 'first-meaning', ask: 'What was the first meaning that came to you?' },
       { do: 'write', id: 'more-meanings', ask: 'Write three more meanings that are also possible.', fields: [
         { id: 'harmless', label: 'One that is harmless' },
@@ -504,7 +505,7 @@ export const MORE: Exercise[] = [
     numbers: 'none', about: 'none', oldScene: 'no', passage: 'P15',
     title: 'How many people really noticed?',
     line: 'Guess how many people noticed, guess again later, and test your guess if you like.',
-    aim: 'To check whether the light on you is as bright as it feels.',
+    aim: 'To check whether people notice you as much as you think.',
     why: ['We all stand in the middle of our own world, so we think others notice us more than they do. In one study, people in an embarrassing T-shirt guessed that twice as many people had noticed it as really had. After a quarter of an hour alone, their guesses were lower. Their guesses did not come from nowhere; they were only too high.'],
     good: [
       'This is about noticing. It does not say that people think well of you.',
@@ -515,7 +516,7 @@ export const MORE: Exercise[] = [
       {
         id: 'guess', title: 'Guess and check', time: 'about 3 minutes', minutes: 3,
         steps: [
-          { do: 'write', id: 'guess', ask: 'Something was embarrassing, or you think that everybody looked.', fields: [
+          { do: 'write', id: 'guess', ask: 'Think of something embarrassing, or of a moment when you felt that everybody looked.', fields: [
             { id: 'noticed', label: 'How many of the people there noticed it?', short: true, type: 'number' },
             { id: 'tomorrow', label: 'How many will still remember it tomorrow?', short: true, type: 'number' },
           ] },
@@ -524,7 +525,7 @@ export const MORE: Exercise[] = [
             'Who else did something clumsy that day? Do you remember?',
             'What did you notice about the others yesterday?',
           ] },
-          { do: 'outside', id: 'wait', ask: 'Wait a quarter of an hour, then come back.', hint: 'The Today page will offer to carry on.' },
+          { do: 'outside', id: 'wait', ask: 'Wait a quarter of an hour, then come back.', hint: 'You can carry on from the Today page.' },
           { do: 'write', id: 'guess-again', ask: 'Guess again.', fields: [
             { id: 'noticed-again', label: 'How many noticed it?', short: true, type: 'number' },
             { id: 'tomorrow-again', label: 'How many will remember it tomorrow?', short: true, type: 'number' },
@@ -561,12 +562,12 @@ export const MORE: Exercise[] = [
     ],
     steps: [
       { do: 'write', id: 'they-think', ask: 'Suppose it is so. Write in one sentence what this person thinks of you.', covered: true },
-      { do: 'write', id: 'tomorrow', ask: 'What is different tomorrow in your day, in plain facts?' },
-      { do: 'write', id: 'look-back', ask: 'Right now you are looking at yourself with their eyes. Give them their eyes back. What do you see when you look at them?', hint: 'Describe only what you see.' },
-      { do: 'choose', id: 'circle', ask: 'In which of your circles does this person stand?', hint: 'The circles are in "Whose opinion of me counts?".', options: [
-        { label: 'Inner' }, { label: 'Middle' }, { label: 'Outer' }, { label: 'I have not thought about it' },
+      { do: 'write', id: 'tomorrow', ask: 'What will be different in your day tomorrow, in plain facts?' },
+      { do: 'write', id: 'look-back', ask: 'Right now you are looking at yourself with their eyes. Now use your own eyes. What do you see when you look at them?', hint: 'Describe only what you see.' },
+      { do: 'choose', id: 'circle', ask: 'Which circle does this person belong in?', hint: 'The circles are in "Whose opinion of me counts?".', options: [
+        { label: 'Inner circle: I want to hear their opinion of me' }, { label: 'Middle circle: their opinion counts on one subject' }, { label: 'Outer circle: everybody else' }, { label: 'I have not thought about it' },
       ] },
-      { do: 'choose', id: 'from-now', ask: 'What will you do with this person from now on?', options: [
+      { do: 'choose', id: 'from-now', ask: 'What will you do about this person from now on?', options: [
         { label: 'Greet them and go on' },
         { label: 'Say something once', field: { id: 'once-sentence', label: 'Which sentence?' } },
         { label: 'Ask them directly', field: { id: 'ask-words', label: 'What would you ask?' } },
@@ -600,7 +601,7 @@ export const MORE: Exercise[] = [
       ] },
       { do: 'read', id: 'comes-back', text: ['When the watcher comes back, say silently: "Yes, you are here too." Then go back to your details.'] },
       { do: 'plan', id: 'next-time', ask: 'Next time you are among people, find out one thing about one person.', fields: [
-        { id: 'whom', label: 'About whom?' }, { id: 'what', label: 'What would you like to find out?' },
+        { id: 'whom', label: 'Which person?' }, { id: 'what', label: 'What would you like to find out?' },
       ] },
     ],
   },
@@ -626,7 +627,7 @@ export const MORE: Exercise[] = [
             { id: 'at', label: 'At what time this evening?', type: 'time', example: '20:00' },
             { id: 'where', label: 'Where? Not in your bed.' },
           ] },
-          { do: 'read', id: 'during-day', text: ['Each time the words come before then: open the app, tap the button on Today, say silently "later, at {time}", and go back to what you were doing.'], empty: ['Each time the words come before then: open the app, tap the button on Today, say silently "later", and go back to what you were doing.'] },
+          { do: 'read', id: 'during-day', text: ['Each time the words come before then: open the app, tap the button on the Today page, say silently "later, at {time}", and go back to what you were doing.'], empty: ['Each time the words come before then: open the app, tap the button on the Today page, say silently "later", and go back to what you were doing.'] },
         ],
       },
       {
@@ -660,18 +661,18 @@ export const MORE: Exercise[] = [
     why: ['Being left alone with what happened can do more harm than the attack itself. Your own view of it becomes easier to believe when one other person has heard it. Three sentences are enough; a whole evening about it can make it last longer.'],
     good: [
       'If they play it down or give advice at once, that is their way of helping, not a second judgement. Next time, say your third sentence first.',
-      'If there is nobody at the moment, spend an hour with someone who is glad to see you, without telling it. In one study, even a dog helped.',
-      'After an insult that stays longer than a day, and after hints, because hints leave you most alone.',
+      'If there is nobody at the moment, spend an hour with someone who is glad to see you, without telling them. In one study, even a dog helped.',
+      'Do this after an insult that stays longer than a day, and after hints, because hints leave you most alone.',
     ],
     steps: [
-      { do: 'write', id: 'whom', short: true, ask: 'Whom will you tell?', hint: 'Someone from your inner circle, if you have made one. Better not the person who always has advice at once.' },
+      { do: 'write', id: 'whom', short: true, ask: 'Who will you tell?', hint: 'Someone from your inner circle, if you have made one. Better not the person who always has advice at once.' },
       { do: 'write', id: 'three', ask: 'Prepare three sentences.', fields: [
         { id: 'what', label: 'What happened' },
         { id: 'did-to-me', label: 'What it did to me' },
         { id: 'like-from-you', label: 'What I would like from you', example: 'You do not have to do anything. I only want someone to know.' },
       ] },
       { do: 'choose', id: 'how', ask: 'When and how?', options: [{ label: 'When we meet' }, { label: 'By phone' }, { label: 'In a message' }] },
-      { do: 'outside', id: 'tell', ask: 'Tell it once. Then change the subject together. Come back here afterwards.', hint: 'The Today page will offer to carry on.' },
+      { do: 'outside', id: 'tell', write: true, show: ['what', 'did-to-me', 'like-from-you'], ask: 'Tell it once. Then change the subject together. Come back here afterwards.', hint: 'You can carry on from the Today page.' },
       { do: 'write', id: 'they-said', ask: 'What did this person say that you could not say to yourself? Write it down word for word.', keep: 'What someone said to me' },
     ],
   },

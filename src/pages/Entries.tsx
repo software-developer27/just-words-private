@@ -4,20 +4,33 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { T } from '../content/texts';
 import { exerciseById } from '../content/exercises';
 import { MEASURES } from '../content/measures';
-import { addNote, changeEntry, deleteEntry, setNoteDraft } from '../data/actions';
+import { addNote, carryOn, changeEntry, deleteEntry, setNoteDraft } from '../data/actions';
 import { dayHere, fmtLong, ms } from '../data/dates';
-import type { Entry } from '../data/schema';
+import type { Entry, Store } from '../data/schema';
 import { asText } from '../engine/exercise';
 import { aboutWords } from '../engine/tokens';
 import { useApp } from '../state/app';
 import { Btn, Page, ratingLines } from '../ui/kit';
 import { ExerciseLink } from './ExercisePage';
-import { Covered } from '../ui/Covered';
+import { Asked, Covered } from '../ui/Covered';
 
 const when = (e: Entry) => { const d = new Date(ms(e.at)); return `${fmtLong(dayHere(e.at))}, ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const words = (e: Entry) => [...e.answers.map((a) => asText(a.value)), e.note].filter(Boolean);
+/** What an exercise was about: the typed word, the sentence, the short name of the old insult, or the few words. */
+const whatOf = (s: Store, e: Entry): string => (e.exerciseId ? aboutWords(s, e.about, e.for?.insult) : '');
 
-export function EntryRow({ entry }: { entry: Entry }) {
+/** "About: …": a typed word stays under its grey bar; the short name of an old insult is never covered. still = inside a link. */
+function AboutWhat({ entry: e, still }: { entry: Entry; still?: boolean }) {
+  const { store } = useApp();
+  const what = whatOf(store, e);
+  if (!what) return null;
+  const isName = !e.about?.word && !e.about?.sentence && store.insults.some((i) => i.id === (e.about?.insult ?? e.for?.insult) && i.name === what);
+  const [before, after] = T.about.line.split('{what}');
+  return <>{before}{isName ? <span translate="no">{what}</span> : <Covered text={what} whole={!!e.about?.word} still={still} />}{after}</>;
+}
+
+/** about = show what the exercise was about, because the search found the entry by it. */
+export function EntryRow({ entry, about }: { entry: Entry; about?: boolean }) {
   const a = entry.exerciseId ? entry.answers.find((x) => !(typeof x.value === 'number')) : undefined;
   const first = a ? asText(a.value) : undefined;
   return (
@@ -26,6 +39,7 @@ export function EntryRow({ entry }: { entry: Entry }) {
         <span className="split">
           <span className="toc-title two-lines">{entry.exerciseId ? entry.title : <Covered text={entry.note} still />}</span>
         </span>
+        {about ? <span><AboutWhat entry={entry} still /></span> : null}
         {first ? <span className="two-lines"><Covered text={first} whole={a?.covered} still /></span> : null}
         <span className="muted">{when(entry)}{entry.finished ? '' : `, ${T.entries.unfinished}`}</span>
       </Link>
@@ -41,7 +55,8 @@ export function Entries() {
   const text = store.noteDraft?.text ?? '';
   const setText = (v: string | null) => update((x, now) => setNoteDraft(x, v, now));
   const s = search.trim().toLowerCase();
-  const list = [...store.entries].reverse().filter((e) => !s || [e.title, ...words(e), ...e.tags].some((t) => t.toLowerCase().includes(s)));
+  const has = (t: string) => t.toLowerCase().includes(s);
+  const list = [...store.entries].reverse().filter((e) => !s || [e.title, ...words(e), ...e.tags, whatOf(store, e)].some(has));
   return (
     <Page title={T.entries.title} name="entries">
       {writing ? (
@@ -57,7 +72,7 @@ export function Entries() {
       {store.entries.length > 3 ? (
         <input className="field" type="search" value={search} aria-label={T.entries.search} placeholder={T.entries.search} onChange={(e) => setSearch(e.target.value)} data-testid="search" />
       ) : null}
-      {list.length ? <ul>{list.map((e) => <EntryRow key={e.id} entry={e} />)}</ul> : <p className="muted" data-testid="entries-none">{store.entries.length ? T.entries.noMatch : T.entries.none}</p>}
+      {list.length ? <ul>{list.map((e) => <EntryRow key={e.id} entry={e} about={!!s && has(whatOf(store, e))} />)}</ul> : <p className="muted" data-testid="entries-none">{store.entries.length ? T.entries.noMatch : T.entries.none}</p>}
     </Page>
   );
 }
@@ -72,21 +87,18 @@ export function EntryPage() {
   const back = { to: '/entries', label: T.entry.back };
   if (!e) return <Page title={T.entries.title} back={back} name="entry"><p>{T.entry.gone}</p></Page>;
   const lines = ratingLines(MEASURES, e.before, e.after);
-  // What the exercise was about: a typed word stays under its grey bar; the short name of an old insult is never covered.
-  const what = e.exerciseId ? aboutWords(store, e.about, e.for?.insult) : '';
-  const isName = !e.about?.word && !e.about?.sentence && store.insults.some((i) => i.id === (e.about?.insult ?? e.for?.insult) && i.name === what);
-  const [before, after] = T.about.line.split('{what}');
   return (
     <Page title={e.title} back={back} name="entry">
       <div className="stack">
         <p className="muted">{when(e)}{e.finished ? '' : `, ${T.entries.unfinished}`}</p>
-        {what ? <p className="mine-line" translate="no" data-testid="entry-about">{before}{isName ? what : <Covered text={what} whole={!!e.about?.word} />}{after}</p> : null}
+        {whatOf(store, e) ? <p className="mine-line" data-testid="entry-about"><AboutWhat entry={e} /></p> : null}
         {lines.map((l) => <p key={l}>{l}</p>)}
       </div>
+      {!e.finished && exerciseById(e.exerciseId ?? '') ? <Btn look="main" onClick={() => { update((s, now) => carryOn(s, e.id, now)); nav('/do'); }} id="entry-carry-on">{T.entry.carryOn}</Btn> : null}
       {e.answers.map((a, k) => (
         <section key={a.step} className="stack !gap-1">
-          {a.in && e.answers[k - 1]?.in !== a.in ? <h2 className="!text-base">{a.in}</h2> : null}
-          {a.ask ? <h2 className="!text-base muted">{a.ask}</h2> : null}
+          {a.in && e.answers[k - 1]?.in !== a.in ? <h2 className="!text-base"><Asked text={a.in} /></h2> : null}
+          {a.ask ? <h2 className="!text-base muted"><Asked text={a.ask} /></h2> : null}
           {Array.isArray(a.value) && typeof a.value[0] === 'object'
             ? <dl className="stack">{(a.value as { label: string; text: string }[]).map((p, i) => <div key={i}><dt className="font-semibold"><Covered text={p.label} /></dt><dd className="pre"><Covered text={p.text} /></dd></div>)}</dl>
             : Array.isArray(a.value) ? <ul className="list-disc pl-6">{(a.value as string[]).map((v, i) => <li key={i}><Covered text={v} /></li>)}</ul>

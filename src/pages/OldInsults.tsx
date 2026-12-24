@@ -1,4 +1,4 @@
-// My old insults: the list the main focus is built on; one insult with its sentence and history; the next insult with its way;
+// Old insults: the list the main focus is built on; one insult with its sentence and history; the next insult with its way;
 // choosing a way; and the two questions after seven days. Short names are shown here, never on Today.
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -12,8 +12,9 @@ import { lastAnswer } from '../engine/exercise';
 import { entriesAbout, isHeavy, lightestFirst, onItsWay, suggestInsult } from '../engine/insults';
 import { useApp } from '../state/app';
 import { Btn, Page, Scale, Section } from '../ui/kit';
-import { Bar } from '../ui/Covered';
+import { Bar, Covered } from '../ui/Covered';
 import { InsultForm } from '../ui/InsultForm';
+import { hurtsLine } from '../ui/hurts';
 import { exerciseLink, isWide, wayStart } from '../ui/start';
 
 const GROUPS: InsultState[] = ['next', 'resting', 'list', 'done', 'later'];
@@ -26,18 +27,15 @@ export function stateLabel(i: Insult): string {
   return T.insults.groups[i.state === 'next' || i.state === 'resting' ? 'list' : i.state];
 }
 
-/** "Hurts today: 3 out of 10", or "3 out of 10 on 14 Jan"; nothing when the date is missing. */
-export const hurtsLine = (i: Insult) => (i.weight === null || !i.weightAt ? '' : i.weightAt && dayHere(i.weightAt) === dayHere(new Date().toISOString())
-  ? fill(T.insults.hurts, { n: i.weight }) : fill(T.insults.hurtsOn, { n: i.weight, date: i.weightAt ? fmtShort(dayHere(i.weightAt)) : '' }));
-
 export function OldInsults() {
   const { store } = useApp();
-  const [adding, setAdding] = useState(false);
+  const [q] = useSearchParams();
+  const [adding, setAdding] = useState(q.get('add') === '1');
   const notes = lastAnswer(store.entries, LIST, 'same');
   const all = lightestFirst(store.insults);
   return (
     <Page title={T.insults.title} name="old-insults">
-      {adding ? <InsultForm onSaved={() => setAdding(false)} onCancel={() => setAdding(false)} />
+      {adding ? <InsultForm onDone={() => setAdding(false)} />
         : <Btn look="main" onClick={() => setAdding(true)} id="add-insult">{T.insults.add}</Btn>}
       {all.length === 0 ? <p className="muted" data-testid="insults-empty">{T.insults.empty}</p> : null}
       {GROUPS.map((g) => {
@@ -57,7 +55,7 @@ export function OldInsults() {
           </Section>
         ) : null;
       })}
-      {notes && typeof notes.value === 'string' ? <Section id="notes-h" title={T.insults.notes}><p className="pre" translate="no">{notes.value}</p></Section> : null}
+      {notes && typeof notes.value === 'string' ? <Section id="notes-h" title={T.insults.notes}><p className="pre"><Covered text={notes.value} /></p></Section> : null}
     </Page>
   );
 }
@@ -65,7 +63,8 @@ export function OldInsults() {
 function History({ i }: { i: Insult }) {
   const list = entriesAbout(useApp().store, i.id).filter((e) => e.finished);
   if (!list.length) return null;
-  const cell = (r: Record<string, number | null>) => [r.hurt, r.belief].map((n) => (typeof n === 'number' ? n : '')).join(' · ');
+  // Two numbers, always in the same places: a skipped one is a dash. Nothing if both were skipped.
+  const cell = (r: Record<string, number | null>) => { const two = [r.hurt, r.belief]; return two.some((n) => typeof n === 'number') ? two.map((n) => (typeof n === 'number' ? n : '–')).join(' · ') : ''; };
   return (
     <Section id="hist-h" title={T.insults.history}>
       <table className="plain">
@@ -87,9 +86,9 @@ export function InsultPage() {
   const i = store.insults.find((x) => x.id === id);
   const back = { to: '/old-insults', label: T.insults.back };
   if (!i) return <Page title={T.insults.title} back={back} name="insult"><p>{T.insults.gone}</p></Page>;
-  const ws = wayStart(i, isWide());
+  const ws = wayStart(store, i, isWide());
   return (
-    <Page title={i.name} back={back} name="insult">
+    <Page title={i.name} back={back} name="insult" mine>
       <p className="muted -mt-3">{stateLabel(i)}</p>
       {stopped ? <p role="status" className="panel-soft">{T.insults.stopped}</p> : null}
       {editing ? <EditInsult i={i} done={() => setEditing(false)} /> : (
@@ -97,8 +96,8 @@ export function InsultPage() {
           <Scale id="insult-weight" ask={T.insults.weight} low={T.insultForm.low} high={T.insultForm.high} value={i.weight ?? undefined} canSkip={false}
             onPick={(n) => update((s, now) => setWeight(s, i.id, n, now))} />
           {i.word ? <div className="stack !gap-1"><p className="font-semibold">{T.insults.word}</p><p><Bar text={i.word} /></p></div> : null}
-          {i.sentence ? <div className="stack !gap-1"><p className="font-semibold">{T.insults.sentence}</p><p className="mine-block" translate="no">{i.sentence}</p></div> : null}
-          {i.truer ? <div className="stack !gap-1"><p className="font-semibold">{T.insults.truer}</p><p className="mine-block" translate="no">{i.truer}</p></div> : null}
+          {i.sentence ? <div className="stack !gap-1"><p className="font-semibold">{T.insults.sentence}</p><p className="mine-block"><Covered text={i.sentence} /></p></div> : null}
+          {i.truer ? <div className="stack !gap-1"><p className="font-semibold">{T.insults.truer}</p><p className="mine-block"><Covered text={i.truer} /></p></div> : null}
         </>
       )}
       <History i={i} />
@@ -161,7 +160,7 @@ export function NextInsult() {
   const busy = onItsWay(store);
   const begin = (insult: Insult) => {
     const s = update((x, now) => startWay(x, insult.id, w.id, now));
-    const ws = wayStart(s.insults.find((x) => x.id === insult.id)!, isWide());
+    const ws = wayStart(s, s.insults.find((x) => x.id === insult.id)!, isWide());
     nav(ws ? exerciseLink(ws.ex, ws.with) : '/');
   };
   if (!store.insults.length) return <Navigate to={`/exercise/${LIST}`} replace />;
@@ -170,8 +169,8 @@ export function NextInsult() {
       {i && choosing !== 'insult' ? (
         <div className="panel stack">
           <p className="toc-title !text-[1.25rem]" translate="no">{i.name}</p>
-          {i.weight !== null ? <p className="muted">{fill(T.steps.hurts, { n: i.weight })}</p> : null}
-          {i.sentence ? <p className="mine-block" translate="no">{i.sentence}</p> : null}
+          {hurtsLine(i) ? <p className="muted">{hurtsLine(i)}</p> : null}
+          {i.sentence ? <p className="mine-block"><Covered text={i.sentence} /></p> : null}
           <p>{fill(T.next.way, { way: w.name })}</p>
           {isHeavy(i) ? <p className="muted">{T.insults.heavy}</p> : null}
           {busy && busy.id !== i.id ? <p className="muted">{T.insults.already}</p> : null}
@@ -190,18 +189,21 @@ export function NextInsult() {
   );
 }
 
+/** The insults you can choose. Those that are done for now come last, with their label, so the page is never empty. */
 function InsultList({ pick }: { pick: (id: string) => void }) {
   const { store } = useApp();
-  const list = lightestFirst(store.insults.filter((i) => i.state !== 'done'));
+  const all = lightestFirst(store.insults);
+  const list = [...all.filter((i) => i.state !== 'done'), ...all.filter((i) => i.state === 'done')];
   return (
     <Section id="choose-insult-h" title={T.next.another}>
       <div className="stack">
         {list.map((i) => (
-          <button key={i.id} type="button" className={`choice${i.state === 'later' ? ' muted' : ''}`} onClick={() => pick(i.id)} translate="no">
-            <span>{i.name}</span><span className="block muted font-normal">{i.state === 'later' ? T.about.later : i.weight === null ? '' : fill(T.steps.hurts, { n: i.weight })}</span>
+          <button key={i.id} type="button" className={`choice${i.state === 'later' ? ' muted' : ''}`} onClick={() => pick(i.id)} translate="no" data-testid="pick-insult">
+            <span>{i.name}</span><span className="block muted font-normal">{i.state === 'later' ? T.about.later : [i.state === 'done' ? T.insults.groups.done : '', hurtsLine(i)].filter(Boolean).join(' · ')}</span>
             {isHeavy(i) ? <span className="block muted font-normal">{T.insults.heavy}</span> : null}
           </button>
         ))}
+        <Link className="btn btn-line" to="/old-insults?add=1" data-testid="add-insult-here">{T.insults.add}</Link>
       </div>
     </Section>
   );
@@ -233,12 +235,12 @@ export function ChooseWay() {
   if (!i) return <Navigate to="/old-insults" replace />;
   const busy = onItsWay(store);
   return (
-    <Page title={i.name} back={{ to: `/old-insults/${i.id}`, label: T.insults.back }} name="ways">
+    <Page title={i.name} back={{ to: `/old-insults/${i.id}`, label: T.insults.back }} name="ways" mine>
       {isHeavy(i) ? <p className="muted">{T.insults.heavy}</p> : null}
       {busy && busy.id !== i.id ? <p className="muted">{T.insults.already}</p> : null}
       <WayList pick={(w) => {
         const s = update((x, now) => startWay(x, i.id, w, now));
-        const ws = wayStart(s.insults.find((x) => x.id === i.id)!, isWide());
+        const ws = wayStart(s, s.insults.find((x) => x.id === i.id)!, isWide());
         nav(ws ? exerciseLink(ws.ex, ws.with) : `/old-insults/${i.id}`);
       }} />
     </Page>
@@ -246,7 +248,7 @@ export function ChooseWay() {
 }
 
 /** The two questions after seven days: about the short name, never the insult itself. They come at once; answering them,
- *  or skipping the numbers, ends this check. "Not now" hides it until tomorrow. Then: what next? */
+ *  or skipping the numbers, ends this check. "Next" without any number is the same as skipping. "Not now" hides it until tomorrow. Then: what next? */
 export function CheckPage() {
   const { id = '' } = useParams();
   const { store, update } = useApp();
@@ -268,7 +270,7 @@ export function CheckPage() {
           <Scale id={h.id} ask={h.ask} low={h.low} high={h.high} value={hurt ?? undefined} canSkip={false} big onPick={(n) => setHurt(n)} />
           <Scale id={b.id} ask={b.ask} below={b.below} low={b.low} high={b.high} value={belief ?? undefined} canSkip={false} big onPick={(n) => setBelief(n)} />
           <div className="row">
-            <Btn look="main" onClick={() => { update((s, now) => endCheck(answerCheck(s, i.id, hurt, belief, now), i.id, now)); setAt('next'); }} id="check-save">{T.play.next}</Btn>
+            <Btn look="main" onClick={() => { update((s, now) => endCheck(hurt === null && belief === null ? s : answerCheck(s, i.id, hurt, belief, now), i.id, now)); setAt('next'); }} id="check-save">{T.play.next}</Btn>
             <Btn look="text" onClick={() => { update((s, now) => endCheck(s, i.id, now)); setAt('next'); }} id="check-skip-numbers">{T.play.skipNumbers}</Btn>
           </div>
           {due ? <Btn onClick={() => { update((s, now) => hideCheck(s, i.id, now)); nav('/'); }} id="check-not-now">{T.check.notNow}</Btn> : null}

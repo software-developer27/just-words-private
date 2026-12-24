@@ -351,8 +351,8 @@ test('the practice card offers another one; the box opens each group further', a
   await page.getByTestId('practice-another').click();
   expect(await page.getByTestId('practice').innerText()).not.toBe(first);
   await page.goto('./#/exercises');
-  await page.getByTestId('more-2').click();
-  await expect(page.locator('#box-2 li')).toHaveCount(8);
+  await page.getByTestId('more-repeating').click();
+  await expect(page.locator('#box-repeating li')).toHaveCount(8);
   await page.getByTestId('box-way-listen').click();
   await expect(page.locator('main')).toContainText(fill(T.next.way, { way: 'Listen to who is speaking' }));
 });
@@ -398,8 +398,10 @@ test('after an update the app says so once; "Look for a new version" tells the t
   await expect(page.getByTestId('look-result')).toHaveText(T.settings.newest);
   await page.evaluate(() => { const real = fetch; window.fetch = (u, o) => (String(u).includes('version.json') ? Promise.resolve(new Response('{"version":"99.1.0"}')) : real(u, o)); });
   await page.getByTestId('look-version').click();
-  await expect(page.getByTestId('look-result')).toContainText('99.1');
-  await expect(page.getByTestId('update-now')).toBeVisible();
+  // There is a newer number, but nothing has loaded yet: no button that does nothing. As nothing comes, the app says so after a few seconds.
+  await expect(page.getByTestId('look-result')).toHaveText(fill(T.settings.loading, { version: '99.1' }));
+  await expect(page.getByTestId('update-now')).toBeHidden();
+  await expect(page.getByTestId('look-result')).toHaveText(T.settings.cannotLook, { timeout: 9000 });
 });
 
 test('notes for the next version: mark a text while using the app, write an idea, save the file', async ({ page }) => {
@@ -726,4 +728,442 @@ test('1.1: choosing a covered word in "What is this about?" keeps the keyboard i
   await expect(page.getByTestId('play-body').locator('button.mine-chip')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('about-word')).toHaveValue('cepec');
+});
+
+// ---- Repairs in version 1.2. The typing goes letter by letter, because many of these mistakes happened after the first letter.
+
+const NIGHT = new Date('2026-12-20T20:00:00');
+/** Types like a person does: into the field, one letter after the other. */
+const type = async (page: Page, id: string, text: string) => { await page.getByTestId(id).click(); await page.keyboard.type(text, { delay: 10 }); };
+const entryOf = (id: string, exerciseId: string | null, more: Record<string, unknown> = {}) => ({ id, exerciseId, title: exerciseId ? exerciseById(exerciseId)!.title : 'Note', startedAt: T0, at: T0, finished: true, before: {}, after: {}, answers: [], note: '', tags: [], version: '1.1', updatedAt: T0, ...more });
+const covered = (word: string) => ({ key: word.toLowerCase(), word, at: T0, updatedAt: T0, off: false });
+/** A phone with this data, at 20:00. */
+const withData = async (browser: Browser, data: Record<string, unknown>, hash = '#/', opts = {}) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, serviceWorkers: 'block', ...opts });
+  const p = await ctx.newPage();
+  await seed(p, { ...SEED, ...data });
+  await p.clock.setFixedTime(NIGHT);
+  await p.goto(`http://localhost:4173/${hash}`);
+  return { ctx, p };
+};
+const upTo = async (page: Page, id: string) => { for (let i = 0; i < 20 && !(await page.getByTestId(id).isVisible()); i++) await next(page); await expect(page.getByTestId(id)).toBeVisible(); };
+
+test('1.2: the word in a way: the screen stays until "Next", the circle has the whole word, and the next exercise knows it', async ({ browser }) => {
+  const { ctx, p } = await withData(browser, { insults: [{ ...INSULT, sentence: '' }] }, '#/ways/i1');
+  await p.getByTestId('way-word').click();
+  await p.getByTestId('start').click();
+  await type(p, 'about-word', 'loser');
+  await expect(p.getByTestId('about-word')).toHaveValue('loser');
+  await expect(p.getByTestId('about-word')).toBeFocused();
+  await until(p, 'beat');
+  await next(p);
+  await expect(p.getByTestId('beat-word')).toHaveText('loser');
+  await toTheEnd(p, 'just-a-sound');
+  await p.getByTestId('done-today').click();
+  await p.getByTestId('next-step').click();
+  await p.getByTestId('start').click();
+  await expect(p.getByTestId('about-line')).toContainText('loser');
+  await until(p, 'word');
+  await expect(p.locator('.big-word')).toHaveText('loser');
+  await ctx.close();
+});
+
+test('1.2: "A word appears": the list of words stays open after the first word; "Next" also keeps a word without "Add"', async ({ page }) => {
+  await start(page, 'word-appears');
+  await type(page, 'ladder-word', 'loser');
+  await page.getByTestId('ladder-add').click();
+  await expect(page.getByTestId('ladder-word')).toBeVisible();
+  await type(page, 'ladder-word', 'lazy');
+  await next(page);
+  await page.getByTestId('back').click();
+  await expect(page.getByTestId('ladder-word')).toHaveValue('');
+  expect((await saved(page)).ladder.map((l: { word: string }) => l.word)).toEqual(['loser', 'lazy']);
+});
+
+test('1.2: the cursor stays in the field when the first letter brings one more screen', async ({ page }) => {
+  await start(page, 'what-else-could-it-mean');
+  await upTo(page, 'field-saw');
+  await type(page, 'field-saw', 'She stopped talking.');
+  await next(page);
+  await type(page, 'field-first-meaning', 'They laughed at me');
+  await expect(page.getByTestId('field-first-meaning')).toHaveValue('They laughed at me');
+});
+
+test('1.2: "Next" keeps what stands in a small form: an old insult, an answer of your own, a line in a conversation', async ({ page }) => {
+  await start(page, 'my-old-insults');
+  await next(page);
+  await type(page, 'insult-name', 'Teacher');
+  await next(page);
+  await page.getByTestId('back').click();
+  await expect(page.getByTestId('play-body')).toContainText('Teacher');
+  await start(page, 'what-i-noticed');
+  await until(page, 'pick');
+  await type(page, 'pick-own', 'Stupid feeling');
+  await next(page);
+  await page.getByTestId('back').click();
+  await expect(page.locator('.chip[aria-pressed=true]')).toHaveText('Stupid feeling');
+  await start(page, 'question-my-critic');
+  await until(page, 'talk');
+  await type(page, 'talk-text', 'You always say the same.');
+  await page.waitForTimeout(700);
+  await page.reload();
+  await expect(page.getByTestId('talk-text')).toHaveValue('You always say the same.');
+  await page.getByTestId('talk-send').click();
+  await type(page, 'talk-text', 'A half line');
+  await expect(page.getByRole('button', { name: T.steps.talkBack })).toBeHidden(); // it would write over what you type now
+  const s = await saved(page);
+  expect(s.insults.map((i: { name: string }) => i.name)).toEqual(['Neighbour, 2024', 'Teacher']);
+});
+
+test('1.2: the minute closes nothing; three unfinished exercises on Today; "Carry on" also in My entries, at the same screen', async ({ page }) => {
+  await page.goto('./#/');
+  for (const [id, field, words] of [['why-did-they-say-it', 'field-listening', 'Two others.'], ['one-small-thing', 'field-avoid', 'I do not say hello.'], ['how-did-it-happen', 'field-words', 'Silly.'], ['what-else-could-it-mean', 'field-saw', 'She stopped talking.']] as const) {
+    await start(page, id);
+    await upTo(page, field);
+    await type(page, field, words);
+  }
+  await page.goto('./#/');
+  await page.getByTestId('minute').click();
+  await next(page); await next(page);
+  await page.getByTestId('done-today').click();
+  await expect(page.locator('.middle')).toHaveCount(3);
+  await expect(page.getByTestId('open-go')).toContainText(exerciseById('what-else-could-it-mean')!.title);
+  await page.getByTestId('waiting-0-end').click();
+  await expect(page.getByTestId('open')).not.toContainText(exerciseById('how-did-it-happen')!.title);
+  await page.getByTestId('waiting-0-go').click();
+  await expect(page.getByTestId('field-avoid')).toHaveValue('I do not say hello.');
+  await page.goto('./#/entries');
+  await page.getByTestId('entry-row').filter({ hasText: exerciseById('how-did-it-happen')!.title }).click();
+  await page.getByTestId('entry-carry-on').click();
+  await expect(page.getByTestId('field-words')).toHaveValue('Silly.');
+  await toTheEnd(page, 'how-did-it-happen');
+  const s = await saved(page);
+  expect(s.entries.filter((e: { exerciseId: string }) => e.exerciseId === 'how-did-it-happen').map((e: { finished: boolean }) => e.finished)).toEqual([true]);
+});
+
+test('1.2: the minute never asks for your name, and the "Back" button of the phone does not start it again', async ({ browser }) => {
+  const { ctx, p } = await withData(browser, { settings: { firstStep: 6, nameAsked: false } });
+  await p.getByTestId('minute').waitFor();
+  await p.goto('http://localhost:4173/#/entries');
+  await p.goto('http://localhost:4173/#/minute');
+  await expect(p.getByTestId('play-body')).toHaveAttribute('data-kind', 'timer');
+  await next(p); await next(p);
+  await p.getByTestId('done-today').click();
+  await p.getByTestId('minute').waitFor();
+  await p.goBack(); await p.waitForTimeout(300);
+  await p.goBack(); await p.waitForTimeout(300);
+  const s = await saved(p);
+  expect([s.open, s.entries.map((e: { exerciseId: string }) => e.exerciseId)], 'one minute, not two').toEqual([null, ['one-minute-after']]);
+  await ctx.close();
+});
+
+test("1.2: today's questions: \"Back\" corrects a wrong tap, the answers can be changed until the day is over, and a new day begins with its first question", async ({ page }) => {
+  await page.clock.setFixedTime(NIGHT);
+  await page.goto('./#/questions');
+  await page.getByTestId('daily-words-9').click();
+  await page.getByTestId('questions-before').click();
+  await page.getByTestId('daily-words-2').click();
+  await page.getByTestId('how-long-1').click();
+  await page.getByTestId('sign-2').click();
+  await page.getByTestId('questions-before').click();
+  await expect(page.getByTestId('how-long-1')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('questions-next').click();
+  await expect(page.getByTestId('sign-2')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('signs-next').click();
+  await page.getByTestId('good-next').click();
+  await page.getByTestId('questions-back').click();
+  await page.getByTestId('questions-change').click();
+  await page.getByTestId('daily-words-3').click();
+  await page.getByTestId('questions-leave').click();
+  let s = await saved(page);
+  expect([s.days.length, s.days[0].done, s.days[0].values['daily-words'], s.days[0].answers.length]).toEqual([1, true, 3, 2]);
+  // Left open at the second question; the next evening the first one is there, and yesterday stays as it was.
+  await page.goto('./#/questions?change=1');
+  await page.getByTestId('questions-next').click();
+  await page.clock.setFixedTime(new Date('2026-12-21T20:00:00'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByTestId('daily-words-0')).toBeVisible();
+  await expect(page.locator('main [aria-checked=true]')).toHaveCount(0);
+  await page.getByTestId('daily-words-7').click();
+  s = await saved(page);
+  expect(s.days.map((d: { date: string; values: Record<string, number> }) => [d.date, d.values['daily-words']])).toEqual([['2026-12-20', 3], ['2026-12-21', 7]]);
+});
+
+test('1.2: the arrow keys only move; Enter chooses and goes on', async ({ page }) => {
+  await page.goto('./#/questions');
+  await page.getByTestId('daily-words-0').focus();
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('daily-words-2')).toBeFocused();
+  expect((await saved(page)).days ?? []).toEqual([]);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('how-long-0')).toBeVisible();
+  expect((await saved(page)).days[0].values).toEqual({ 'daily-words': 2 });
+  // Inside an exercise the arrow keys choose, but they never end it.
+  await start(page, 'felt-before-small');
+  await until(page, 'choose');
+  await page.getByTestId('option-0').focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('main')).toHaveAttribute('data-page', 'play');
+});
+
+test('1.2: the two questions: "Next" without a number is the same as skipping, and earlier numbers stay', async ({ browser }) => {
+  const i = { ...INSULT, checks: [{ id: 'c1', at: '2026-12-10T20:00:00+01:00', days: 7, hurt: 2, belief: 1 }] };
+  const { ctx, p } = await withData(browser, { insults: [i] }, '#/check/i1');
+  await p.getByTestId('check-save').click();
+  await expect(p.getByTestId('check-done')).toBeVisible();
+  expect((await saved(p)).insults[0].checks).toHaveLength(1);
+  await ctx.close();
+});
+
+test('1.2: coming back to the app does not say "another window" when there is only this one', async ({ page }) => {
+  await start(page, 'truer-sentence', '?form=all');
+  await upTo(page, 'field-new-sentence');
+  await type(page, 'field-new-sentence', 'I was new.');
+  await page.getByTestId('keep').click();
+  await page.waitForTimeout(900);
+  for (const v of ['hidden', 'visible']) await page.evaluate((x) => { Object.defineProperty(document, 'visibilityState', { value: x, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId('other-window')).toBeHidden();
+});
+
+const FAKE_VOICE = () => {
+  const log: string[] = [];
+  Object.assign(window, { voiceLog: log });
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [{ lang: 'en-GB', name: 'x' }], speak: () => log.push('speak'), cancel: () => log.push('cancel'), addEventListener() {}, removeEventListener() {} } });
+  Object.assign(window, { SpeechSynthesisUtterance: class { text: string; constructor(t: string) { this.text = t; } } });
+};
+test('1.2: the voice stops when you leave the exercise, and the app says that it reads aloud only when it does', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 } });
+  await ctx.addInitScript(FAKE_VOICE);
+  const p = await ctx.newPage();
+  await seed(p);
+  await p.goto('http://localhost:4173/#/exercise/see-it-again?form=scene&insult=i1');
+  await p.getByTestId('start').click();
+  await until(p, 'timer');
+  await p.getByTestId('timer-start').click();
+  await p.getByTestId('stop').click();
+  await p.getByTestId('stop-for-now').click();
+  await expect(p.locator('main')).toHaveAttribute('data-page', 'today');
+  const log = await p.evaluate(() => (window as unknown as { voiceLog: string[] }).voiceLog);
+  expect(log).toContain('speak');
+  expect(log.at(-1)).toBe('cancel');
+  const says = async (q: Page) => { await start(q, 'help-the-younger-me', '?insult=i1'); await until(q, 'read'); return q.getByTestId('play-body').innerText(); };
+  const line = allSteps(exerciseById('help-the-younger-me')!).flatMap((s) => (s.do === 'read' && s.aloud ? [s.aloud] : []))[0];
+  expect(await says(p)).toContain(line);
+  const quiet = await browser.newContext({ viewport: { width: 390, height: 780 } });
+  const q = await quiet.newPage();
+  await q.addInitScript(() => Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], speak() {}, cancel() {}, addEventListener() {}, removeEventListener() {} } }));
+  await seed(q);
+  await q.goto('http://localhost:4173/');
+  expect(await says(q)).not.toContain(line);
+  await ctx.close(); await quiet.close();
+});
+
+test('1.2: covered words stay under a grey bar: in earlier answers, on the page of an old insult, and in the sentence it left behind', async ({ browser }) => {
+  const entries = [
+    entryOf('e1', 'why-did-it-stay', { answers: [{ step: 'reasons', ask: 'x', value: ['I was called a loser at school'] }], about: { insult: 'i1' } }),
+    entryOf('e2', 'kind-letter', { form: 'long', answers: [{ step: 'free', ask: "What feels 'loser'?", value: 'You are not a loser.' }] }),
+  ];
+  const { ctx, p } = await withData(browser, { covered: [covered('loser')], insults: [{ ...INSULT, sentence: 'I am a loser.', truer: 'Nobody is only a loser.' }], entries }, '#/old-insults/i1');
+  const none = async (where: string) => { await expect(p.locator('main'), where).not.toContainText('loser'); await expect(p.getByTestId('cover-bar').first(), where).toBeVisible(); };
+  await p.getByTestId('edit-insult').waitFor(); await none('the page of the insult');
+  await p.goto('http://localhost:4173/#/next-insult'); await p.getByTestId('next-start').waitFor(); await none('the next old insult');
+  await p.goto('http://localhost:4173/#/entry/e2'); await p.getByTestId('entry-note-change').waitFor(); await none('an entry, with its question');
+  await start(p, 'why-did-it-stay', '?insult=i1'); await until(p, 'earlier'); await none('earlier answers');
+  await start(p, 'kind-letter', '?form=answer'); await until(p, 'earlier'); await none('the letter');
+  await start(p, 'one-month-later', '?insult=i1&for=month'); await until(p, 'rate'); await none('the sentence it left behind');
+  await ctx.close();
+});
+
+test('1.2: "Silly cow!" covers "silly cow" too, and Settings says when a text cannot be covered', async ({ page }) => {
+  await start(page, 'how-did-it-happen');
+  await upTo(page, 'field-words');
+  await type(page, 'field-words', 'Silly cow!');
+  await toTheEnd(page, 'how-did-it-happen');
+  await page.goto('./#/entries');
+  await page.getByTestId('note-new').click();
+  await type(page, 'new-note', 'She said silly cow again.');
+  await page.getByTestId('note-save').click();
+  await expect(page.locator('main')).not.toContainText('silly cow');
+  await page.goto('./#/settings');
+  await page.getByTestId('cover-another').click();
+  await type(page, 'cover-word', 'you are such a big loser');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('cannot-cover')).toHaveText(T.settings.cannotCover);
+  await expect(page.getByTestId('cover-word')).toHaveValue('you are such a big loser');
+  await expect(page.getByTestId('covered-word')).toHaveCount(1);
+});
+
+test('1.2: a long word fits on the screen, in one piece; the circle beats once a second', async ({ browser }) => {
+  for (const [word, width] of [['incompetent', 390], ['good for nothing', 390], ['incomprehensibles', 320]] as const) {
+    const ctx = await browser.newContext({ viewport: { width, height: 780 } });
+    const p = await ctx.newPage();
+    await seed(p, { ...SEED, settings: { ...SEED.settings, textSize: width === 320 ? 'larger' : 'normal' } });
+    await p.goto('http://localhost:4173/');
+    await start(p, 'change-how-the-word-looks');
+    await p.getByTestId('about-word').fill(word);
+    await until(p, 'word');
+    const fits = await p.evaluate(() => { const b = document.querySelector('.big-word-box')!.getBoundingClientRect(), w = document.querySelector('.big-word')!.getBoundingClientRect(); return w.left >= b.left - 1 && w.right <= b.right + 1; });
+    expect(fits, `${word}, ${width} px`).toBe(true);
+    await start(p, 'just-a-sound');
+    await p.getByTestId('about-word').fill(word);
+    await until(p, 'beat');
+    await next(p);
+    await noSideways(p, `${word}, ${width} px, circle`);
+    await p.getByTestId('timer-start').click();
+    const beat = await p.locator('.circle-fill.beat').evaluate((e) => { const c = getComputedStyle(e); return [c.animationName, c.animationDuration]; });
+    expect(beat).toEqual(['beat', '1s']);
+    await ctx.close();
+  }
+});
+
+test('1.2: "I did it" goes straight on, without an empty screen that asks the same again', async ({ page }) => {
+  for (const [id, q] of [['one-small-thing', ''], ['how-many-noticed', '?form=guess']]) {
+    await start(page, id, q);
+    await until(page, 'outside');
+    const before = await page.getByTestId('play-body').getAttribute('aria-label');
+    await page.getByTestId('outside-did').click();
+    expect(await kind(page), id).not.toBe('outside');
+    expect(await page.getByTestId('play-body').getAttribute('aria-label'), id).not.toBe(before);
+  }
+});
+
+test('1.2: "Put it on my list" says so once and shows no second form; "One calm sentence" does not repeat its lines', async ({ page }) => {
+  await start(page, 'old-insult-comes-to-mind');
+  for (let i = 0; i < 12 && !(await page.getByRole('radio', { name: /Put it on my list/ }).isVisible()); i++) await next(page);
+  await page.getByRole('radio', { name: /Put it on my list/ }).click();
+  await type(page, 'insult-name', 'School');
+  await page.getByTestId('insult-save').click();
+  await expect(page.getByTestId('play-body')).toContainText(T.insultForm.onList);
+  await expect(page.getByTestId('insult-form')).toBeHidden();
+  await start(page, 'one-calm-sentence', '?form=find');
+  await type(page, 'field-situation', 'On the stairs');
+  for (let i = 0; i < 4; i++) await next(page);
+  const lines = (await page.getByTestId('play-body').innerText()).split('\n').filter((l) => l.includes('On the stairs'));
+  expect(lines.length).toBeLessThanOrEqual(1);
+});
+
+test('1.2: the search finds what an exercise was about, and shows it', async ({ browser }) => {
+  const entries = [...[1, 2, 3, 4].map((n) => entryOf('n' + n, null, { note: 'note ' + n })), entryOf('e', 'change-how-the-word-looks', { about: { word: 'čaj' } }), entryOf('f', 'how-did-it-happen', { about: { name: 'Stairs, this morning' } }), entryOf('g', 'friend-defends-me', { about: { insult: 'i1' } })];
+  const { ctx, p } = await withData(browser, { entries, covered: [covered('čaj')] }, '#/entries');
+  await p.getByTestId('search').fill('stairs');
+  await expect(p.getByTestId('entry-row')).toHaveCount(1);
+  await expect(p.getByTestId('entry-row')).toContainText('Stairs, this morning');
+  await p.getByTestId('search').fill('neighbour');
+  await expect(p.getByTestId('entry-row')).toContainText('Neighbour, 2024');
+  await p.getByTestId('search').fill('čaj');
+  await expect(p.getByTestId('entry-row')).toHaveCount(1);
+  await expect(p.getByTestId('entry-row')).not.toContainText('čaj'); // found, and still covered
+  await ctx.close();
+});
+
+test('1.2: when all old insults are done, a way still shows them, and "Add an old insult" opens the form', async ({ browser }) => {
+  const { ctx, p } = await withData(browser, { insults: [{ ...INSULT, state: 'done' }] }, '#/next-insult?way=truer');
+  await expect(p.getByTestId('pick-insult')).toHaveCount(1);
+  await p.getByTestId('add-insult-here').click();
+  await expect(p.getByTestId('insult-name')).toBeVisible();
+  await ctx.close();
+});
+
+test('1.2: "Ten minutes tonight" without a time: the button is on Today, and both ways to go on are there', async ({ page }) => {
+  await page.clock.setFixedTime(NIGHT);
+  await start(page, 'ten-minutes-tonight', '?form=time');
+  await toTheEnd(page, 'ten-minutes-tonight');
+  await page.getByTestId('done-today').click();
+  await expect(page.getByTestId('tonight')).toContainText(T.today.tonightNoTime);
+  await page.getByTestId('tonight-tap').click();
+  await expect(page.getByTestId('tonight')).toContainText(T.today.tonightTappedNoTime);
+  await page.getByTestId('tonight-back').click();
+  await page.getByTestId('tonight-start').click();
+  await expect(page.getByTestId('play-body')).toBeVisible();
+});
+
+test('1.2: My changes says at each part which days it shows; a skipped number is a dash in the history of an old insult', async ({ browser }) => {
+  const e = entryOf('e1', 'friend-defends-me', { before: { hurt: null, belief: 7 }, after: { hurt: 4, belief: null }, about: { insult: 'i1' } });
+  const day = { date: '2026-12-20', values: { 'daily-words': 5 }, answers: [{ step: 'how-long', ask: 'x', value: 'A few minutes' }], done: true, later: false, updatedAt: T0 };
+  const { ctx, p } = await withData(browser, { entries: [e], days: [day] }, '#/changes');
+  await expect(p.getByTestId('which-days')).toHaveText([T.changes.p14, T.changes.p30, T.changes.allDays, T.changes.allDays]);
+  await expect(p.locator('section:has(#how-long-h)').getByTestId('period-14')).toBeVisible();
+  await p.goto('http://localhost:4173/#/old-insults/i1');
+  await expect(p.locator('table.plain tbody')).toContainText('– · 7');
+  await expect(p.locator('table.plain tbody')).toContainText('4 · –');
+  await ctx.close();
+});
+
+test('1.2: your own words are marked as yours, so the browser does not translate them', async ({ browser }) => {
+  const { ctx, p } = await withData(browser, { entries: [entryOf('e', 'one-calm-sentence', { form: 'find', answers: [{ step: 'situation', ask: 'x', value: 'Auf der Treppe' }, { step: 'mine', ask: 'x', value: 'Das sehe ich anders.' }] })] }, '#/old-insults/i1');
+  const mine = (words: string) => p.getByText(words, { exact: false }).last().evaluate((el) => { for (let x: Element | null = el; x; x = x.parentElement) if (x.getAttribute('translate') === 'no') return true; return false; });
+  await p.getByTestId('edit-insult').waitFor();
+  expect(await mine('Neighbour, 2024')).toBe(true);
+  await start(p, 'one-calm-sentence', '?form=practise');
+  expect(await mine('Das sehe ich anders.')).toBe(true);
+  await start(p, 'one-month-later', '?insult=i1&for=month'); await until(p, 'rate');
+  expect(await mine('People talk about me.')).toBe(true);
+  await ctx.close();
+});
+
+test('1.2: a normal evening on Today fits on one screen of a phone, and the short exercises are one tap away', async ({ browser }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    const { ctx, p } = await withData(browser, {}, '#/', { colorScheme });
+    await expect(p.getByTestId('questions')).toBeVisible();
+    await expect(p.getByTestId('next-step')).toBeVisible();
+    await expect(p.getByTestId('practice')).toBeVisible();
+    const r = await p.evaluate(() => ({ page: document.documentElement.scrollHeight, screen: innerHeight, end: document.querySelector('[data-testid=else]')!.getBoundingClientRect().bottom, menu: [...document.querySelectorAll('nav')].map((n) => n.getBoundingClientRect().top).find((t) => t > 300)! }));
+    expect(r.page).toBe(r.screen);
+    expect(r.end).toBeLessThanOrEqual(r.menu);
+    await p.getByTestId('short').locator('summary').click();
+    await expect(p.getByTestId('short-talk-by-name')).toBeVisible();
+    await ctx.close();
+  }
+});
+
+test('1.2: "Replace everything with it" first saves what is here as a file, and that file brings everything back', async ({ browser }) => {
+  const { ctx, p } = await withData(browser, { entries: [entryOf('n', null, { note: 'mine' })] }, '#/settings');
+  const other = JSON.stringify({ app: app.slug, kind: 'backup', data: { schemaVersion: 1, entries: [], insults: [INSULT, { ...INSULT, id: 'i2' }], settings: { firstStep: 6 } } });
+  await p.getByTestId('load').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(other) });
+  await expect(p.getByTestId('load-choice')).toContainText('2 old insults');
+  const [file] = await Promise.all([p.waitForEvent('download'), p.getByTestId('load-replace').click()]);
+  expect(file.suggestedFilename()).toContain('before-replacing');
+  await expect(p.getByTestId('load-message')).toContainText(file.suggestedFilename());
+  expect((await saved(p)).entries).toEqual([]);
+  await p.getByTestId('load').setInputFiles((await file.path())!);
+  const [second] = await Promise.all([p.waitForEvent('download'), p.getByTestId('load-replace').click()]);
+  expect(second.suggestedFilename()).toContain('before-replacing');
+  const s = await saved(p);
+  expect([s.entries.map((e: { note: string }) => e.note), s.insults.length]).toEqual([['mine'], 1]);
+  await ctx.close();
+});
+
+test('1.2: a quiet line at the bottom of Today when the last backup is more than a month old', async ({ browser }) => {
+  const { ctx, p } = await withData(browser, { lastBackupAt: '2026-11-10T20:00:00+01:00', entries: [entryOf('n', null, { note: 'new' })] });
+  await expect(p.getByTestId('backup-due')).toContainText('10 Nov');
+  await Promise.all([p.waitForEvent('download'), p.getByTestId('backup-now').click()]);
+  await expect(p.getByTestId('backup-due')).toBeHidden();
+  await ctx.close();
+});
+
+test('1.2: everything saved by version 1.1 is there, on every page, and an exercise that was open goes on', async ({ browser }) => {
+  const old = json('../tests/data-v1.1.json');
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 } });
+  const p = await ctx.newPage();
+  const errors: string[] = [];
+  p.on('pageerror', (e) => errors.push(String(e)));
+  await seed(p, old);
+  await p.clock.setFixedTime(new Date('2026-12-16T21:00:00'));
+  for (const r of ['#/entries', '#/old-insults', `#/old-insults/${old.insults[1].id}`, '#/own-words', '#/changes', '#/look-back', '#/settings', '#/']) {
+    await p.goto('http://localhost:4173/' + r);
+    await expect(p.locator('main h1, main .minute').first()).toBeVisible();
+    await p.waitForTimeout(150);
+  }
+  await p.getByTestId('open-go').click();
+  await expect(p.getByTestId('about-word')).toHaveValue('l');
+  await p.getByTestId('about-word').fill('loser');
+  await toTheEnd(p, 'just-a-sound');
+  await p.goto('http://localhost:4173/#/entries');
+  await expect(p.getByTestId('entry-row')).toHaveCount(old.entries.length + 1);
+  const s = await saved(p);
+  for (const e of old.entries) expect(s.entries.find((x: { id: string }) => x.id === e.id), e.id).toEqual(e);
+  expect(s.kept).toEqual(old.kept);
+  expect(errors).toEqual([]);
+  await ctx.close();
 });

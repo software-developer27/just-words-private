@@ -7,7 +7,7 @@ import { emptyStore, type Store } from '../data/schema';
 import { readStore } from '../data/read';
 import { clearFrom, loadFrom, memoryKV, saveTo, type KV } from '../data/storage';
 import { joinWindows } from '../data/merge';
-import { keepAsUnfinished, markSeen } from '../data/actions';
+import { keepAsUnfinished, markSeen, settleOpen } from '../data/actions';
 import { loadNotes, saveNotes, type AppNote } from '../data/appNotes';
 
 interface Ctx {
@@ -49,7 +49,7 @@ function boot() {
   const l = loadFrom(kv, now);
   if (l.status === 'unreadable') return { kv, memoryOnly, store: emptyStore(now), unreadable: l.raw, leftOut: 0, raw, wasUpdated: false };
   const wasUpdated = !l.fresh && l.store.seenVersion !== null && l.store.seenVersion !== VERSION;
-  const store = l.store.seenVersion === null ? markSeen(l.store, VERSION) : l.store;
+  const store = settleOpen(l.store.seenVersion === null ? markSeen(l.store, VERSION) : l.store);
   return { kv, memoryOnly, store, unreadable: null, leftOut: l.leftOut, raw, wasUpdated };
 }
 
@@ -67,6 +67,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const ref = useRef(store);
   /** What this window last saved, or took over from another window. null after "Delete everything". */
   const shared = useRef<Store | null>(b.unreadable === null ? b.store : null);
+  /** The saved text that this window wrote or read last. Another text means that another window saved something. */
+  const lastText = useRef(b.raw);
   const timer = useRef<number | null>(null);
   const failed = useRef(false);
   const notesRef = useRef(notes);
@@ -75,9 +77,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const flush = useCallback(() => {
     if (timer.current !== null) { clearTimeout(timer.current); timer.current = null; }
     if (unreadable !== null) return; // never overwrite data that could not be read
-    const ok = saveTo(b.kv, ref.current);
+    const text = saveTo(b.kv, ref.current), ok = text !== null;
     failed.current = !ok;
-    if (ok) shared.current = ref.current;
+    if (ok) { shared.current = ref.current; lastText.current = text; }
     setDataFailed(!ok);
     // A note for the next version that could not be saved is tried again; the notice stays until it is saved.
     if (notesUnsaved.current) { const n = saveNotes(b.kv, NOTES_KEY, notesRef.current); notesUnsaved.current = !n; setNotesFailed(!n); }
@@ -111,11 +113,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Another window saved. If this window has changes waiting, join both instead of dropping one.
     const adopt = (raw: string | null) => {
-      if (!raw || failed.current || unreadable !== null) return;
+      if (!raw || raw === lastText.current || failed.current || unreadable !== null) return;
       try {
         const now = new Date();
         const r = readStore(JSON.parse(raw), isoLocal(now));
-        if (!r.ok || JSON.stringify(r.store) === JSON.stringify(ref.current)) return;
+        if (!r.ok) return;
+        lastText.current = raw;
+        if (JSON.stringify(r.store) === JSON.stringify(ref.current)) return;
         const waiting = timer.current !== null;
         let next = r.store;
         if (waiting) {
@@ -157,6 +161,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const restart = useCallback(() => {
     if (timer.current !== null) { clearTimeout(timer.current); timer.current = null; }
     clearFrom(b.kv);
+    lastText.current = '';
     const s = markSeen(emptyStore(isoLocal(new Date())), VERSION);
     ref.current = s; shared.current = null; setStore(s); setUnreadable(null); setDataFailed(false);
   }, [b]);

@@ -1,19 +1,24 @@
 // "What is this about?": the first screen of an exercise that works on one insult, one remark or one word.
 import { useId, useState } from 'react';
-import { T, fill } from '../content/texts';
-import type { AboutKind, Exercise } from '../content/types';
+import { T } from '../content/texts';
+import type { AboutKind } from '../content/types';
 import type { About, Store } from '../data/schema';
 import { lightestFirst } from '../engine/insults';
-import { InsultForm } from './InsultForm';
+import { Covered } from './Covered';
+import { InsultDraft } from './InsultForm';
+import { hurtsLine } from './hurts';
 import { arrowKeys } from './kit';
+import type { Env } from './steps/writing';
 
 /** The last three "few words from today", newest first. */
 const lastNames = (s: Store) => [...new Set([...s.entries].reverse().map((e) => e.about?.name).filter((x): x is string => !!x))].slice(0, 3);
 
-export function AboutScreen({ ex, kind, store, about, set }: { ex: Exercise; kind: AboutKind; store: Store; about: About | undefined; set: (a: About | undefined) => void }) {
+/** part = "part 2 of 3", for an exercise in parts: each old insult has its own. */
+export function AboutScreen({ kind, env, set, part }: { kind: AboutKind; env: Env; set: (a: About | undefined) => void; part?: string }) {
+  const { ex, store } = env, about = env.open.about;
   const id = useId();
   const [side, setSide] = useState<'old' | 'today' | null>(kind === 'old-or-today' ? (about?.insult ? 'old' : about?.name !== undefined ? 'today' : null) : null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(!!env.open.drafts?.['insult:about']);
   const [peek, setPeek] = useState<string | null>(null);
   const [typing, setTyping] = useState(kind === 'sentence' && !!about?.sentence && !about.insult);
   const show = kind === 'old-or-today' ? side : kind === 'old' ? 'old' : kind === 'today' ? 'today' : null;
@@ -26,12 +31,13 @@ export function AboutScreen({ ex, kind, store, about, set }: { ex: Exercise; kin
           <button key={i.id} type="button" role="radio" aria-checked={about?.insult === i.id} tabIndex={about?.insult === i.id || (!about?.insult && n === 0) ? 0 : -1}
             className={`choice${i.state === 'later' ? ' muted' : ''}`} onClick={() => set({ insult: i.id })} data-testid={`about-insult-${n}`} translate="no">
             <span>{i.name}</span>
-            <span className="block muted font-normal">{i.state === 'later' ? T.about.later : i.weight === null ? '' : fill(T.steps.hurts, { n: i.weight })}</span>
+            <span className="block muted font-normal">{i.state === 'later' ? T.about.later : hurtsLine(i)}</span>
           </button>
         ))}
       </div>
       {ex.aboutNoName ? <button type="button" className="choice" aria-pressed={!!about?.unnamed} onClick={() => set({ unnamed: true })} data-testid="about-unnamed">{T.about.noName}</button> : null}
-      {adding ? <InsultForm onSaved={(made) => { set({ insult: made }); setAdding(false); }} onCancel={() => setAdding(false)} />
+      {/* What you did last counts: typing here takes the mark off the list above, and a tap on the list marks that one again. */}
+      {adding ? <InsultDraft at="about" env={env} onType={() => { if (about?.insult || about?.unnamed) set(undefined); }} onDone={() => setAdding(false)} onCancel={() => setAdding(false)} />
         : <button type="button" className="btn btn-line self-start" onClick={() => setAdding(true)} data-testid="about-add">{T.about.addOld}</button>}
     </div>
   );
@@ -41,7 +47,7 @@ export function AboutScreen({ ex, kind, store, about, set }: { ex: Exercise; kin
       <label htmlFor={`${id}-t`} className="font-semibold">{T.about.todayField}</label>
       {ex.aboutHint ? <p className="muted">{ex.aboutHint}</p> : null}
       <input id={`${id}-t`} className="field" value={about?.name ?? ''} placeholder={T.about.todayExample} onChange={(e) => set({ name: e.target.value })} data-testid="about-today" translate="no" />
-      {lastNames(store).length ? <div className="row pt-1">{lastNames(store).map((n) => <button key={n} type="button" className="chip" aria-pressed={about?.name === n} onClick={() => set({ name: n })} translate="no">{n}</button>)}</div> : null}
+      {lastNames(store).length ? <div className="row pt-1">{lastNames(store).map((n) => <button key={n} type="button" className="chip" aria-pressed={about?.name === n} onClick={() => set({ name: n })} translate="no"><Covered text={n} still /></button>)}</div> : null}
     </div>
   );
 
@@ -89,7 +95,8 @@ export function AboutScreen({ ex, kind, store, about, set }: { ex: Exercise; kin
               <button key={i.id} type="button" role="radio" aria-checked={about?.insult === i.id} tabIndex={about?.insult === i.id || (!about?.insult && n === 0) ? 0 : -1} className="choice"
                 onClick={() => { setTyping(false); set({ insult: i.id, sentence: i.sentence }); }} translate="no">
                 <span>{i.name}</span>
-                {about?.insult === i.id ? <span className="block font-normal pt-1">{i.sentence}</span> : null}
+                {about?.insult === i.id ? <span className="block font-normal pt-1"><Covered text={i.sentence} still /></span> : null}
+                {about?.insult === i.id && part ? <span className="block muted font-normal pt-1" data-testid="about-part">{part}</span> : null}
               </button>
             ))}
           </div>

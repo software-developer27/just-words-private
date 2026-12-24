@@ -9,7 +9,7 @@ import { GOOD_THING, HOW_LONG, MEASURES, SIGNS_QUESTION } from '../src/content/m
 import { SIGNS, SIGNS_SHORT } from '../src/content/signs';
 import { PASSAGES, READING, READING_INTRO } from '../src/content/reading';
 import { allFields } from '../src/engine/exercise';
-import { T, WHERE, fill } from '../src/content/texts';
+import { MINUTE_ON_ICON, T, WHERE, fill } from '../src/content/texts';
 import type { Ask, Field, Step } from '../src/content/types';
 import versions from '../src/content/versions.json';
 import list from '../src/content/word-list.json';
@@ -23,17 +23,20 @@ const head = (title: string) => out.push('', `## ${title}`, '', '| Where in the 
 
 // Real values for the {brackets}, so a reviewer reads finished sentences.
 const REAL: Record<string, string | number> = {
-  n: 3, version: '1.1', date: 'Saturday 12 December', part: 2, parts: 7, days: 14, time: '4:05', all: 8, min: 5, app: app.name,
+  n: 3, version, date: 'Saturday 12 December', part: 2, parts: 7, days: 14, time: '4:05', all: 8, min: 5, app: app.name,
   before: 7, after: 4, value: 6, measure: MEASURES[0]?.name ?? 'How much it hurt', voice: 'My inner critic',
   exercise: 'A truer sentence about me', total: 3, kind: 'Thinking it through', what: 'Neighbour, 2024', option: 'A few minutes', way: 'Find the sentence and make it truer',
-  label: 'Your truer sentence', age: 47, a: 2, b: 3, id: 'x',
+  label: 'Your truer sentence', age: 47, a: 2, b: 3, id: 'x', file: `${app.slug}-backup_before-replacing_2026-12-24.json`,
 };
+/** Where a bracket means something else than in the other texts. */
+const HERE: Record<string, Record<string, string>> = { 'T.load.ask': { what: '12 entries and 3 old insults' }, 'T.load.and': { a: '12 entries', b: '3 old insults' } };
 
 head('The name of the app, and what stands under it when you install it');
 row('app.config.json name', app.name); row('app.config.json shortName', app.shortName); row('app.config.json description', app.description);
+row('MINUTE_ON_ICON', MINUTE_ON_ICON, '(a long press on the app icon)');
 
 const walk = (path: string, v: unknown): void => {
-  if (typeof v === 'string') { const f = fill(v, REAL); row(path, v, f === v ? '' : f); return; }
+  if (typeof v === 'string') { const f = fill(v, { ...REAL, ...HERE[path] }); row(path, v, f === v ? '' : f); return; }
   if (Array.isArray(v)) { v.forEach((x, i) => walk(`${path}[${i}]`, x)); return; }
   for (const [k, x] of Object.entries(v as object)) walk(`${path}.${k}`, x);
 };
@@ -65,6 +68,7 @@ const stepTexts = (id: string, s: Step) => {
     case 'read':
       s.text.forEach((t, i) => asks(`${id}.text[${i}]`, t));
       s.empty?.forEach((t, i) => row(`${id}.empty[${i}]`, t, '(when a bracket is empty)'));
+      if (s.aloud) row(`${id}.aloud`, s.aloud, '(only when the app reads aloud)');
       if (s.skip) row(`${id}.skip`, s.skip.label);
       if (s.button) row(`${id}.button`, s.button.label);
       break;
@@ -78,6 +82,7 @@ const stepTexts = (id: string, s: Step) => {
     case 'rate': row(`${id}.low`, `0 = ${s.low}`); row(`${id}.high`, `10 = ${s.high}`); s.rows?.forEach((r, i) => { if (r.text) row(`${id}.rows[${i}]`, r.text); }); break;
     case 'timer':
       if (s.title) row(`${id}.title`, s.title);
+      if (s.before) row(`${id}.before`, s.before, '(before you press Start)');
       s.say.forEach((x, i) => { asks(`${id}.say[${i}]`, x.text); if (x.empty) asks(`${id}.say[${i}].empty`, x.empty); });
       if (s.again) row(`${id}.again`, s.again.text, `again every ${s.again.every} seconds`);
       if (s.end) row(`${id}.end`, s.end, '(when the time is over)');
@@ -119,7 +124,7 @@ row('SIGNS_QUESTION.ask', SIGNS_QUESTION.ask); row('SIGNS_QUESTION.below', SIGNS
 head('Signs of change, short form (tapped in the evening)');
 SIGNS_SHORT.forEach((s, i) => row(`SIGNS_SHORT[${i}]`, s));
 
-head('Why words get in: the reading pages');
+head('Why words hurt: the reading pages');
 row('READING_INTRO', READING_INTRO);
 READING.forEach((g, i) => { row(`READING[${i}].title`, g.title); g.pages.forEach((p) => { row(`${p.id}.title`, p.title); row(`${p.id}.text`, p.text); }); });
 head('Passages');

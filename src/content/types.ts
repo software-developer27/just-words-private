@@ -59,16 +59,23 @@ interface Base {
   if?: Cond;
   /** The step can be skipped: the button says "Skip" while it is empty. */
   optional?: true;
+  /** Earlier answers of this exercise, shown on this screen: what you should read or say must be here, not on another screen. */
+  show?: string[];
+  /** The earlier answers stand here without their questions, where a question would read like a new instruction ("Write three to five reasons.").
+   *  The beginning of a sentence in front of a field ("It will pass.") stays. */
+  onlyAnswers?: true;
+  /** Shows the sentence the old insult left behind, if there is one. */
+  sentence?: true;
 }
 
 /** A timed sentence. "empty" is used when a {bracket} in it has nothing to fill in. */
 export interface Say { at: number; text: Ask; empty?: Ask }
 
 export type Step = Base & (
-  /** Text to read. A passage is shown with its source line. "show" shows earlier answers of this exercise. */
-  | { do: 'read'; id?: string; text: Ask[]; empty?: string[]; hint?: string; passage?: string; show?: string[]; skip?: { label: string; to: string; after: number }; button?: { label: string; to: string } }
-  /** Free writing, in one field or several. */
-  | ({ do: 'write'; id: string; ask: Ask; empty?: string; hint?: string; example?: string; clock?: number; fields?: Field[]; show?: string[]; by?: { step: string; fields: Record<string, Field[]> }; card?: Card; passage?: string } & Omit<Field, 'id' | 'label' | 'hint' | 'example'>)
+  /** Text to read. A passage is shown with its source line. "aloud" is a sentence that shows only when the app really reads aloud. */
+  | { do: 'read'; id?: string; text: Ask[]; empty?: string[]; hint?: string; aloud?: string; passage?: string; skip?: { label: string; to: string; after: number }; button?: { label: string; to: string } }
+  /** Free writing, in one field or several. "by" = the fields depend on an earlier choice. fromLast = starts with what you wrote last time. */
+  | ({ do: 'write'; id: string; ask: Ask; empty?: string; hint?: string; example?: string; clock?: number; fields?: Field[]; fromLast?: true; by?: { step: string; fields: Record<string, Field[]> }; card?: Card; passage?: string } & Omit<Field, 'id' | 'label' | 'hint' | 'example'>)
   /** A few short lines, one thought per line. */
   | { do: 'list'; id: string; ask: Ask; hint?: string; lines: number; examples?: string[][]; example?: string; quick?: string[]; help?: string[]; keep?: string; card?: Card; fromLast?: true }
   /** One answer out of several. Options can come from an earlier list, or be your old insults. */
@@ -79,8 +86,9 @@ export type Step = Base & (
   | { do: 'rate'; id: string; ask: Ask; hint?: string; low: string; high: string; rows?: { text: string; from?: string }[] }
   /** Breathing with a circle. Seconds for each part. */
   | { do: 'breathe'; id?: string; ask: Ask; in: number; more?: number; hold?: number; out: number; minutes: number }
-  /** A guided time. Each sentence appears at its second. minutes 0 = no fixed length. */
-  | { do: 'timer'; id: string; title?: string; minutes: number; minutesFrom?: string; say: Say[]; end?: string; aloud?: true; auto?: true; jump?: { label: string; to: string }; again?: { every: number; text: string }; rounds?: number }
+  /** A guided time. Each sentence appears at its second. minutes 0 = no fixed length. "before" = one sentence that says what will happen,
+   *  shown before Start instead of the whole list. */
+  | { do: 'timer'; id: string; title?: string; minutes: number; minutesFrom?: string; say: Say[]; before?: string; end?: string; aloud?: true; auto?: true; jump?: { label: string; to: string }; again?: { every: number; text: string }; rounds?: number }
   /** Put your own lines into groups. */
   | { do: 'sort'; id: string; ask: Ask; hint?: string; groups: string[]; from: string }
   /** Two voices write to each other. */
@@ -89,8 +97,9 @@ export type Step = Base & (
   | { do: 'views'; id: string; ask: Ask; from: string }
   /** A small plan with a few short fields. */
   | { do: 'plan'; id: string; ask?: Ask; fields: Field[] }
-  /** Something to do away from the app. You come back and write what happened. */
-  | { do: 'outside'; id: string; ask: Ask; hint?: string }
+  /** Something to do away from the app. "I did it" goes to the next screen, which asks what happened.
+   *  With "write", a field opens here instead, because the next screen asks something else. */
+  | { do: 'outside'; id: string; ask: Ask; hint?: string; write?: true }
   /** Earlier answers of this exercise, or the sentences of the old insult. Left out when there is nothing to show. */
   | { do: 'earlier'; id: string; text: string; from?: string[]; form?: string; sameAbout?: true; insult?: true; reveal?: string }
   /** Write down old insults: short name, how much it hurts, the word only if you want. */
